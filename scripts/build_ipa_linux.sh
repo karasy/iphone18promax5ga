@@ -133,6 +133,8 @@ import os, shutil, sys
 res_src, repo_src, app = sys.argv[1:4]
 copied = []
 for f in sorted(os.listdir(res_src)):
+    if f.startswith("donate_"):
+        continue
     if f.endswith((".plist", ".der.pri", ".jpg", ".png")):
         shutil.copy2(os.path.join(res_src, f), os.path.join(app, f))
         copied.append(f)
@@ -199,8 +201,6 @@ required = [
     "cbn_official_6162.der.pri",
     "cbn_official_base.plist",
     "cbn_73_fallback.plist",
-    "donate_qr.jpg",
-    "donate_wechat.jpg",
     "AppIcon60x60@2x.png",
     "AppIcon60x60@3x.png",
     "cmcc_official_742_clean.plist",

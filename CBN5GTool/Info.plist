@@ -50,8 +50,6 @@
 	<string>15.0</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 biglod (biglod@163.com). Licensed under GPL-3.0-or-later. https://github.com/biglod/iphone18promax5ga</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>用于将赞赏收款码保存到相册，方便扫码赞赏</string>
 	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UILaunchImages</key>

@@ -10,8 +10,8 @@
 - **Bundle ID**：`com.cbn5g.helper.orbitb7636514`，显示名：`运营商5GA助手`。
 
 ## 2. 目录速览
-- `CBN5GTool/`：App 核心源码（`StandaloneEngine.h/.m` 引擎与备份模块、`ViewController.m` 主页/备份管理/日志/赞赏/指南、`CBNTrace.m` 崩溃与启动轨迹、`Info.plist` 版本元数据）。
-- `Resources/`：四家运营商 Overlay 底稿（可改）、27 项苹果官方带签名原件（**严禁改动**）、桌面图标（`AppIcon60x60@2x.png` / `@3x.png`）、启动图与双收款码（`donate_qr.jpg` 支付宝、`donate_wechat.jpg` 微信）。
+- `CBN5GTool/`：App 核心源码（`StandaloneEngine.h/.m` 引擎与备份模块、`ViewController.m` 主页/备份管理/日志/指南、`CBNTrace.m` 崩溃与启动轨迹、`Info.plist` 版本元数据）。
+- `Resources/`：四家运营商 Overlay 底稿（可改）、27 项苹果官方带签名原件（**严禁改动**）、桌面图标（`AppIcon60x60@2x.png` / `@3x.png`）、启动图（本分支已移除打赏收款码）。
 - `Vendor/WQAccess/`：第三方 GPL-3.0 授权库（无必要不改动）。
 - `scripts/build_ipa_linux.sh`：Linux / GitHub Actions 云端 arm64 未签名 IPA 构建脚本。
 - `scripts/verify_repo.py`：跨平台纯标准库静态门禁校验脚本（plist、不变量、SHA-256、ObjC 语法与选择器）。

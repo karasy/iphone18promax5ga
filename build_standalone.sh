@@ -90,6 +90,8 @@ import sys, os, shutil
 res_src, repo_src, app = sys.argv[1:4]
 copied = []
 for f in sorted(os.listdir(res_src)):
+    if f.startswith("donate_"):
+        continue
     if f.endswith((".plist", ".der.pri", ".jpg", ".png")):
         shutil.copy2(os.path.join(res_src, f), os.path.join(app, f))
         copied.append(f)
@@ -128,7 +130,7 @@ print("App version:", pl["CFBundleShortVersionString"], "build:", pl["CFBundleVe
 assert pl["CFBundleShortVersionString"] == "1.4.2" and pl["CFBundleVersion"] == "16"
 for f in ["cmcc_pri.der.pri", "cmcc_sig_common.plist", "cmcc_sig_override.plist", "cmcc_official_base.plist",
           "unicom_pri.der.pri", "telecom_pri.der.pri", "cbn_official_6162.der.pri", "cbn_official_base.plist",
-          "cbn_73_fallback.plist", "donate_qr.jpg", "donate_wechat.jpg",
+          "cbn_73_fallback.plist",
           "AppIcon60x60@2x.png", "AppIcon60x60@3x.png",
           "cmcc_official_742_clean.plist", "unicom_official_742_clean.plist", "telecom_official_742_clean.plist",
           "LICENSE", "NOTICE.txt", "STATEMENT.md"]:

@@ -157,8 +157,7 @@ def check_objc_and_sha_pins() -> None:
 
 def check_images_and_versions() -> None:
     for fn in ("donate_qr.jpg", "donate_wechat.jpg"):
-        with open(os.path.join(RES_DIR, fn), "rb") as fp:
-            assert fp.read(3) == b"\xff\xd8\xff", f"{fn} is not a valid JPEG"
+        assert not os.path.exists(os.path.join(RES_DIR, fn)), f"Donation QR must not be bundled: {fn}"
 
     for fn, exp_w, exp_h in (("AppIcon60x60@2x.png", 120, 120), ("AppIcon60x60@3x.png", 180, 180)):
         with open(os.path.join(RES_DIR, fn), "rb") as fp:
@@ -185,9 +184,9 @@ def check_images_and_versions() -> None:
 
     with open(os.path.join(REPO_ROOT, "scripts", "build_ipa_linux.sh"), "r", encoding="utf-8") as fp:
         lsh = fp.read()
-    assert '"donate_wechat.jpg"' in lsh and '"donate_qr.jpg"' in lsh, "build_ipa_linux.sh missing QR checks"
+    assert '"donate_wechat.jpg"' not in lsh and '"donate_qr.jpg"' not in lsh, "build_ipa_linux.sh must not require donation QR images"
 
-    print(f"[OK] QR images valid & versions aligned: v{ver} (build {bld})")
+    print(f"[OK] No donation QR images & versions aligned: v{ver} (build {bld})")
 
 
 def check_no_secrets() -> None:

@@ -132,85 +132,6 @@ static UIButton *MKBtn(NSString *title, UIColor *bg, UIColor *fg, CGFloat radius
 }
 @end
 
-#pragma mark - 赞赏页
-
-@interface DonateViewController : UIViewController
-@end
-@implementation DonateViewController {
-    UISegmentedControl *_paySeg;
-    UIImageView *_qrView;
-    UIButton *_saveBtn;
-}
-- (UIImage *)currentQRImage {
-    NSString *res = (_paySeg.selectedSegmentIndex == 1) ? @"donate_wechat" : @"donate_qr";
-    NSString *p = [[NSBundle mainBundle] pathForResource:res ofType:@"jpg"];
-    return p ? [UIImage imageWithContentsOfFile:p] : nil;
-}
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.title = @"赞赏支持";
-    self.view.backgroundColor = CBNBg();
-    UIScrollView *scroll = [[UIScrollView alloc] init];
-    scroll.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:scroll];
-
-    UILabel *tip = MKLabel(@"自愿赞赏，请作者喝杯奶茶 ☕（不影响任何功能）", 14, UIFontWeightRegular, CBNSub());
-    tip.textAlignment = NSTextAlignmentCenter;
-
-    _paySeg = [[UISegmentedControl alloc] initWithItems:@[@"支付宝", @"微信"]];
-    _paySeg.selectedSegmentIndex = 0;
-    [_paySeg addTarget:self action:@selector(onPayChannelChanged) forControlEvents:UIControlEventValueChanged];
-    _paySeg.translatesAutoresizingMaskIntoConstraints = NO;
-
-    UIImage *img = [self currentQRImage];
-    _qrView = [[UIImageView alloc] initWithImage:img];
-    _qrView.contentMode = UIViewContentModeScaleAspectFit;
-    _qrView.layer.cornerRadius = 12;
-    _qrView.clipsToBounds = YES;
-    _qrView.backgroundColor = [UIColor whiteColor];
-    _qrView.translatesAutoresizingMaskIntoConstraints = NO;
-
-    _saveBtn = MKBtn(img ? @"保存收款码到相册" : @"未找到收款码图片", CBNBlue(), [UIColor whiteColor], 12);
-    [_saveBtn.heightAnchor constraintEqualToConstant:48].active = YES;
-    [_saveBtn addTarget:self action:@selector(onSave:) forControlEvents:UIControlEventTouchUpInside];
-
-    UIStackView *st = [[UIStackView alloc] initWithArrangedSubviews:@[tip, _paySeg, _qrView, _saveBtn]];
-    st.axis = UILayoutConstraintAxisVertical;
-    st.spacing = 18;
-    st.translatesAutoresizingMaskIntoConstraints = NO;
-    [scroll addSubview:st];
-    [NSLayoutConstraint activateConstraints:@[
-        [scroll.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
-        [scroll.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
-        [scroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
-        [scroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
-        [st.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:24],
-        [st.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-24],
-        [st.leadingAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.leadingAnchor constant:24],
-        [st.trailingAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.trailingAnchor constant:-24],
-        [_qrView.heightAnchor constraintEqualToConstant:360]
-    ]];
-}
-- (void)onPayChannelChanged {
-    UIImage *img = [self currentQRImage];
-    _qrView.image = img;
-    [_saveBtn setTitle:(img ? @"保存收款码到相册" : @"未找到收款码图片") forState:UIControlStateNormal];
-}
-- (void)onSave:(UIButton *)sender {
-    UIImage *img = [self currentQRImage];
-    if (!img) return;
-    sender.enabled = NO;
-    UIImageWriteToSavedPhotosAlbum(img, self, @selector(imgSaved:didFinishSavingWithError:contextInfo:), (__bridge void *)sender);
-}
-- (void)imgSaved:(UIImage *)image didFinishSavingWithError:(NSError *)error contextInfo:(void *)contextInfo {
-    UIButton *b = (__bridge UIButton *)contextInfo;
-    b.enabled = YES;
-    UIAlertController *a = [UIAlertController alertControllerWithTitle:(error ? @"保存未成功" : @"已保存到相册") message:(error ? error.localizedDescription : @"可在相册中查看收款码。") preferredStyle:UIAlertControllerStyleAlert];
-    [a addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:a animated:YES completion:nil];
-}
-@end
-
 #pragma mark - 日志页（支持电脑数据线拉取说明与明文体检）
 
 @interface LogsViewController : UIViewController
@@ -929,8 +850,6 @@ static UIButton *MKBtn(NSString *title, UIColor *bg, UIColor *fg, CGFloat radius
     BOOL _autoWarmTried;
     NSTimer *_statusTimer;
     UILabel *_backupSubLabel;
-    UISegmentedControl *_donateSeg;
-    UIImageView *_donateIV;
 }
 
 - (void)viewDidLoad {
@@ -1123,65 +1042,6 @@ static UIButton *MKBtn(NSString *title, UIColor *bg, UIColor *fg, CGFloat radius
     guideCard.accessibilityTraits = UIAccessibilityTraitButton;
     guideCard.accessibilityHint = @"点击查看常见问题与电话排查方法";
     [_rootStack addArrangedSubview:guideCard];
-
-    // 赞赏码直接放在主页展示（不收进子页面）
-    UIView *donateCard = [[UIView alloc] init];
-    donateCard.backgroundColor = [UIColor whiteColor];
-    donateCard.layer.cornerRadius = 18.0;
-    donateCard.layer.borderWidth = 0.5;
-    donateCard.layer.borderColor = [UIColor colorWithWhite:0.89 alpha:1].CGColor;
-    donateCard.translatesAutoresizingMaskIntoConstraints = NO;
-
-    UILabel *dTitle = MKLabel(@"赞赏支持 ☕", 16, UIFontWeightSemibold, CBNInk());
-    UILabel *dTip = MKLabel(@"自愿赞赏，请作者喝杯奶茶（不影响任何功能）", 12, UIFontWeightRegular, CBNSub());
-    dTip.numberOfLines = 0;
-
-    _donateSeg = [[UISegmentedControl alloc] initWithItems:@[@"支付宝", @"微信"]];
-    _donateSeg.selectedSegmentIndex = 0;
-    [_donateSeg addTarget:self action:@selector(onDonateChannelChanged) forControlEvents:UIControlEventValueChanged];
-    _donateSeg.translatesAutoresizingMaskIntoConstraints = NO;
-
-    UIImage *qrImg = [self currentDonateQRImage];
-    UIImageView *iv = [[UIImageView alloc] initWithImage:qrImg];
-    iv.contentMode = UIViewContentModeScaleAspectFit;
-    iv.backgroundColor = [UIColor whiteColor];
-    iv.layer.cornerRadius = 12;
-    iv.clipsToBounds = YES;
-    iv.translatesAutoresizingMaskIntoConstraints = NO;
-    iv.userInteractionEnabled = YES;
-    [iv addGestureRecognizer:[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(onSaveDonateGesture:)]];
-    _donateIV = iv;
-
-    UIView *ivWrap = [[UIView alloc] init];
-    ivWrap.translatesAutoresizingMaskIntoConstraints = NO;
-    [ivWrap addSubview:iv];
-    [NSLayoutConstraint activateConstraints:@[
-        [iv.topAnchor constraintEqualToAnchor:ivWrap.topAnchor],
-        [iv.bottomAnchor constraintEqualToAnchor:ivWrap.bottomAnchor],
-        [iv.centerXAnchor constraintEqualToAnchor:ivWrap.centerXAnchor],
-        [iv.widthAnchor constraintEqualToConstant:210],
-        [iv.heightAnchor constraintEqualToConstant:315]
-    ]];
-
-    UIButton *saveQrBtn = MKBtn(@"保存收款码到相册", [UIColor colorWithRed:0.93 green:0.96 blue:1.0 alpha:1], CBNBlue(), 10);
-    saveQrBtn.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
-    saveQrBtn.translatesAutoresizingMaskIntoConstraints = NO;
-    [saveQrBtn.heightAnchor constraintEqualToConstant:40].active = YES;
-    [saveQrBtn addTarget:self action:@selector(onSaveDonateDirect) forControlEvents:UIControlEventTouchUpInside];
-
-    UIStackView *dStack = [[UIStackView alloc] initWithArrangedSubviews:@[dTitle, dTip, _donateSeg, ivWrap, saveQrBtn]];
-    dStack.axis = UILayoutConstraintAxisVertical;
-    dStack.spacing = 10;
-    dStack.alignment = UIStackViewAlignmentFill;
-    dStack.translatesAutoresizingMaskIntoConstraints = NO;
-    [donateCard addSubview:dStack];
-    [NSLayoutConstraint activateConstraints:@[
-        [dStack.topAnchor constraintEqualToAnchor:donateCard.topAnchor constant:16],
-        [dStack.bottomAnchor constraintEqualToAnchor:donateCard.bottomAnchor constant:-16],
-        [dStack.leadingAnchor constraintEqualToAnchor:donateCard.leadingAnchor constant:18],
-        [dStack.trailingAnchor constraintEqualToAnchor:donateCard.trailingAnchor constant:-18]
-    ]];
-    [_rootStack addArrangedSubview:donateCard];
 
     UIButton *bLogs = MKBtn(@"运行日志 / 体检", [UIColor whiteColor], CBNSub(), 14);
     bLogs.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightMedium];
@@ -1737,43 +1597,10 @@ static UIButton *MKBtn(NSString *title, UIColor *bg, UIColor *fg, CGFloat radius
     [self presentViewController:a animated:YES completion:nil];
 }
 
-#pragma mark - 问题指南 / 日志 / 赞赏
+#pragma mark - 问题指南 / 日志
 
 - (void)onOpenLogs {
     [self.navigationController pushViewController:[[LogsViewController alloc] init] animated:YES];
-}
-
-- (void)onOpenDonate {
-    [self.navigationController pushViewController:[[DonateViewController alloc] init] animated:YES];
-}
-
-- (void)onSaveDonateDirect {
-    [self saveDonateImageToAlbum];
-}
-
-- (void)onSaveDonateGesture:(UILongPressGestureRecognizer *)gr {
-    if (gr.state == UIGestureRecognizerStateBegan) [self saveDonateImageToAlbum];
-}
-
-- (UIImage *)currentDonateQRImage {
-    NSString *res = (_donateSeg && _donateSeg.selectedSegmentIndex == 1) ? @"donate_wechat" : @"donate_qr";
-    NSString *p = [[NSBundle mainBundle] pathForResource:res ofType:@"jpg"];
-    return p ? [UIImage imageWithContentsOfFile:p] : nil;
-}
-
-- (void)onDonateChannelChanged {
-    if (_donateIV) _donateIV.image = [self currentDonateQRImage];
-}
-
-- (void)saveDonateImageToAlbum {
-    UIImage *img = [self currentDonateQRImage];
-    if (!img) { [self showAlert:@"提示" msg:@"未找到收款码图片"]; return; }
-    UIImageWriteToSavedPhotosAlbum(img, self, @selector(donateImgSaved:didFinishSavingWithError:contextInfo:), NULL);
-}
-
-- (void)donateImgSaved:(UIImage *)image didFinishSavingWithError:(NSError *)error contextInfo:(void *)contextInfo {
-    if (error) [self showAlert:@"保存未成功" msg:[error localizedDescription] ?: @"请检查照片写入权限"];
-    else [self showAlert:@"已保存到相册" msg:@"收款码已存入相册，可直接扫码赞赏。"];
 }
 
 - (void)onOpenGuide {
