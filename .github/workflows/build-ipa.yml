@@ -39,6 +39,7 @@ concurrency:
 
 env:
   IOS_SDK_URL: https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
+  IOS_SDK_SHA256: 5e0fd3f01266cce4ce012d4a99b38eb56578fca40d09edc81cd83dee958202fb
   IOS_SDK_CACHE_KEY: iphoneos-16.5-sdk-master-146e41f
 
 jobs:
@@ -49,7 +50,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install Clang 17 and LLD 17
         run: |
@@ -60,7 +61,7 @@ jobs:
 
       - name: Cache iPhoneOS 16.5 SDK
         id: sdk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ runner.temp }}/toolchain/sdks
           key: ${{ env.IOS_SDK_CACHE_KEY }}
@@ -77,6 +78,7 @@ jobs:
           if [[ ! -d "$TOOLCHAIN/sdks/iPhoneOS16.5.sdk" ]]; then
             echo "Downloading iPhoneOS16.5.sdk..."
             curl -fSL --retry 3 -o "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" "$IOS_SDK_URL"
+            echo "$IOS_SDK_SHA256  $RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" | sha256sum -c -
             tar -xJf "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" -C "$TOOLCHAIN/sdks"
             rm -f "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz"
           fi
@@ -110,7 +112,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload unsigned IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ steps.build.outputs.ipa_name }}
           path: ${{ steps.build.outputs.ipa_path }}
