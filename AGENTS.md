@@ -1,17 +1,19 @@
 # AGENTS.md — iphone18promax5ga（运营商 5GA 助手）项目记忆
 
 本文件为新会话与协作者提供项目的核心事实、架构边界、不可违背的红线与验证命令。
-修改代码或发布版本前，请先阅读本文件，并按需查阅 [ARCHITECTURE.md](docs/ARCHITECTURE.md)、[PITFALLS.md](docs/PITFALLS.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+修改代码或发布版本前，请先阅读本文件，并按需查阅 [ARCHITECTURE.md](docs/ARCHITECTURE.md)、[PITFALLS.md](docs/PITFALLS.md)、[CHANGELOG.md](CHANGELOG.md)、[STATEMENT.md](STATEMENT.md) 与 [EVIDENCE_TIMELINE.md](docs/EVIDENCE_TIMELINE.md)。
 
 ## 1. 项目概览
 - **目标**：美版 iPhone 18 Pro Max（X80 基带）运营商 5G / 5GA 参数配置工具，纯本地运行、无联网上报，GPL-3.0-or-later。
 - **技术栈**：Objective-C（ARC，iOS 15.0+）+ `Vendor/WQAccess`（hotd0g / worse_query）。
-- **当前版本**：`1.4.2 (build 16)`（基于稳定基线 `v1.3.3` 干净重构；旧 `v1.3.4～v1.3.9` 已弃用）。
+- **当前版本**：`1.4.3 (build 17)`（基于稳定基线 `v1.3.3` 干净重构；旧 `v1.3.4～v1.3.9` 已弃用）。
 - **Bundle ID**：`com.cbn5g.helper.orbitb7636514`，显示名：`运营商5GA助手`。
 
 ## 2. 目录速览
 - `CBN5GTool/`：App 核心源码（`StandaloneEngine.h/.m` 引擎与备份模块、`ViewController.m` 主页/备份管理/日志/指南、`CBNTrace.m` 崩溃与启动轨迹、`Info.plist` 版本元数据）。
 - `Resources/`：四家运营商 Overlay 底稿（可改）、27 项苹果官方带签名原件（**严禁改动**）、桌面图标（`AppIcon60x60@2x.png` / `@3x.png`）、启动图（本分支已移除打赏收款码）。
+- `docs/`：项目记忆与维权档案（`ARCHITECTURE.md` 架构、`PITFALLS.md` 踩坑本、`EVIDENCE_TIMELINE.md` 发布时间线与权属核验）。
+- `LICENSE` / `NOTICE.txt` / `STATEMENT.md`：GPL-3.0 协议、第三方致谢与正式版权声明（构建时随附进 `.app` 包）。
 - `Vendor/WQAccess/`：第三方 GPL-3.0 授权库（无必要不改动）。
 - `scripts/build_ipa_linux.sh`：Linux / GitHub Actions 云端 arm64 未签名 IPA 构建脚本。
 - `scripts/verify_repo.py`：跨平台纯标准库静态门禁校验脚本（plist、不变量、SHA-256、ObjC 语法与选择器）。
@@ -26,7 +28,7 @@
 3. **四家 Overlay 底稿与写入逻辑必须保持独立 5G / VoNR 开关开启**：`Show5GStandaloneSwitch = YES`、`Enable5GStandaloneByDefault = YES`、`ShowVoNRSwitch = YES`、`SupportsVoNR = YES`、`DataIndicatorOverrideForNRMmwave = 'NRCA'`（覆盖 `73.0`、`74.0` 与 `74.0.2`）。
 4. **路径前缀比较必须走 `SA_NormalizePrivateVar`**：iOS 上 `stringByStandardizingPath` 会剥离 `/private` 前缀，直接比对 `@"/private/var/mobile/..."` 会静默误判。
 5. **双卡同运营商共享 Overlay 禁止被 `otherRefs` 跳过写入**：仅对异网副卡做隔离保护；双移动/双联通/双电信必须同步更新共享的 `73.0` / `74.0.2` 文件。
-6. **备份与恢复红线**：恢复前必须预校验全部引用文件 SHA-256，并在写入前自动保存 `pre_restore_*` 安全点；`original_baseline` 不可删除；`importBackupFromURL:` 必须校验 `dirs`/`links`/`overlays`/`extra_files` 全路径不越界且文件名为单段；必须保持旧版 `safe_manual_v1`（`dirs: {}`）兼容。
+6. **备份、恢复与内置素材红线**：恢复前必须预校验全部引用文件 SHA-256，并在写入/兜底还原前自动保存 `pre_restore_*` 安全点；`original_baseline` 不可删除且首次创建须为全量快照；`restoreFromSnapshotDirUnlocked:` 必须收集并上浮全部写入/软链错误；`SA_LoadAndVerifyBundledAsset` 严禁放宽 SHA-256 校验；`importBackupFromURL:` 必须校验 `dirs`/`links`/`overlays`/`extra_files` 全路径不越界且文件名为单段；必须保持旧版 `safe_manual_v1`（`dirs: {}`）兼容。
 7. **保持零新增系统框架、零 `@available`**：`build_ipa_linux.sh` 在 Linux `clang-17 + ld64.lld + iPhoneOS16.5.sdk` 上编译，引入 `UniformTypeIdentifiers` 或 `@available`（依赖 `libclang_rt.ios.a`）会导致链接失败。
 8. **ObjC 后台 block 禁直接解引用 `ws->_ivar`**：必须先绑定强引用 `typeof(self) s = ws; if (!s) return;`。
 9. **严禁提交签名秘密与用户隐私**：禁止提交 `.pem` / `.p12` / `.key` / `.mobileprovision` / `_signed.ipa` / 手机日志抓包或真实手机号；向 `main` 合并或移动 release tag 前需向用户确认。

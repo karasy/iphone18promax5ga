@@ -54,6 +54,6 @@
 - **电信+联通通话时另一卡无信号 / 30 秒无服务 / 提示无法上网**：iPhone 为 DSDS 单通硬件（非双通）；需在「设置 → 蜂窝网络 → 蜂窝数据」开启 **允许切换蜂窝数据**，挂断后自动恢复属正常。若挂断后仍长期无服务或电信作为数据卡仍断网，可先关闭刚放出的「独立 5G 语音」开关做 VoLTE 对照排查，切勿盲删电信官方 `mnc011` 或联通 `apns`。
 
 ## 11. `v1.4.1` 反馈：污染基线、恢复静默吞错与 `unicom_pri.der.pri` 校验失败
-- **问题版本污染 `original_baseline`**：若用户首次运行的是废弃版本（`v1.3.4～v1.3.9`）或其他工具，`original_baseline` 会永久保存已损坏状态且旧快照无 `app_version`。`v1.4.2` 新增 `restoreOfficialCleanFallbackForCarrierType:slot:error:`（内置官方 `iPhone17 74.0.2` 纯净兜底还原，不依赖历史备份、自动先存 `pre_restore_*` 并保留卡贴其它软链），并标注无版本旧基线；同时首次 `original_baseline` 改为全量备份双卡与四家素材。
+- **问题版本污染 `original_baseline`**：若用户首次运行的是废弃版本（`v1.3.4～v1.3.9`）或其他工具，`original_baseline` 会永久保存已损坏状态且旧快照无 `app_version`。`v1.4.2` 新增 `restoreOfficialCleanFallbackForCarrierType:slot:error:`（内置官方 `iPhone17 74.0.2` 纯净兜底还原，不依赖历史备份、自动先存 `pre_restore_*` 并保留卡贴其它软链），并标注无版本旧基线；同时首次 `original_baseline` 改为全量备份双卡与四家素材。（后续反馈确认：曾反复切换旧版导致移动卡始终 `LTE` 的用户在重装系统后用新版即恢复正常，印证了旧版污染可令沙盒基线失效。）
 - **`restoreFromSnapshotDirUnlocked:` 静默吞错**：此前未检查 `symlink(...)` 与 `SA_WriteInPlace(...)` 返回值，写失败也误报成功；`v1.4.2` 已统一收集 `writeErrs` 并返回 `NO`。
 - **`unicom_pri.der.pri` 哈希校验失败**：核验官方 `Unicom_cn.ipcc`、仓库与 `v1.3.3/v1.4.0/v1.4.1` 发布包均完全一致（`15,947` B，SHA `e6616fef...`，`testzip()` 无 CRC 错）。单机失败系下载/签名工具丢包损坏或第三方二改包所致；`v1.4.2` 拆分为 `SA_LoadAndVerifyBundledAsset` 明确区分「缺失/不可读」「0 字节」「长度/SHA 不符」（绝不放宽校验），并在 `deep_diag_latest.txt` 加入全量内置素材自检。

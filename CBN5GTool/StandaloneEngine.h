@@ -70,8 +70,11 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (NSArray<NSDictionary *> *)listAllBackups;
 - (nullable NSDictionary *)createManualBackupWithNote:(nullable NSString *)note error:(NSError *_Nullable *_Nullable)error;
 - (NSDictionary *)verifyBackupAtPath:(NSString *)backupPath;
+- (NSDictionary *)verifyBundledAssets;
 - (BOOL)restoreFromBackupPath:(NSString *)backupPath error:(NSError *_Nullable *_Nullable)error;
 - (BOOL)restoreOfficialCleanFallbackForCarrierType:(NSString *)carrierType slot:(nullable NSString *)slot error:(NSError *_Nullable *_Nullable)error;
+- (BOOL)deepResetCarrierForType:(NSString *)carrierType slot:(nullable NSString *)slot error:(NSError *_Nullable *_Nullable)error;
+- (NSDictionary *)cleanupOldAutoBackupsKeepRecent:(NSUInteger)keepCount error:(NSError *_Nullable *_Nullable)error;
 - (BOOL)deleteBackupAtPath:(NSString *)backupPath error:(NSError *_Nullable *_Nullable)error;
 - (nullable NSURL *)exportBackupAtPath:(NSString *)backupPath error:(NSError *_Nullable *_Nullable)error;
 - (nullable NSDictionary *)importBackupFromURL:(NSURL *)fileURL error:(NSError *_Nullable *_Nullable)error;
