@@ -21,7 +21,8 @@
 
 | 版本 | 状态 | 源码提交时间（UTC+8） | Commit SHA | GitHub Release 发布时间（UTC+8） | 安装包名称 / 大小 | SHA-256 |
 | --- | --- | --- | --- | --- | --- | --- |
-| **v1.4.2 (build 16)** | 正式 Release（最新） | `2026-12-28 17:27:12` | [`6c2dd48`](https://github.com/biglod/iphone18promax5ga/commit/6c2dd480ddbf78ff77520f8d93249b5eefa3094c) | `2026-12-28 21:00:24` | `Operator5GA_1.4.2_b16_unsigned.ipa`（`598,128` B） | `f6aacc402cc141c1be51bb8ecb17906e82fb579d2dad379dc92cbf8093eae18d` |
+| **v1.4.3 (build 17)** | 正式 Release（最新） | `2026-12-29 00:29:28` | [`d50f575`](https://github.com/biglod/iphone18promax5ga/commit/d50f5756eb9d959a15e9bc03250c7f4471219b56) | `2026-12-29 00:31:18` | `Operator5GA_1.4.3_b17_unsigned.ipa`（`613,722` B） | `b1bbfe17781cc3aa61fd66a3a82483801b67d0fd1f273e691e0e9cd1ee8d5609` |
+| **v1.4.2 (build 16)** | 正式 Release | `2026-12-28 17:27:12` | [`6c2dd48`](https://github.com/biglod/iphone18promax5ga/commit/6c2dd480ddbf78ff77520f8d93249b5eefa3094c) | `2026-12-28 21:00:24` | `Operator5GA_1.4.2_b16_unsigned.ipa`（`598,128` B） | `f6aacc402cc141c1be51bb8ecb17906e82fb579d2dad379dc92cbf8093eae18d` |
 | **v1.4.1 (build 15)** | 正式 Release | `2026-12-28 13:02:54` | [`efb6b2b`](https://github.com/biglod/iphone18promax5ga/commit/efb6b2b625c85a0db648d1dcb3aca8e47c55fd81) | `2026-12-28 13:03:10` | `Operator5GA_1.4.1_b15_unsigned.ipa`（`571,157` B） | `fec6562a85149a7605868818196c78684c4c183f88e42404f420c5153e324c16` |
 | **v1.4.0 (build 14)** | 正式 Release | `2026-12-27 21:54:00` | [`553f72d`](https://github.com/biglod/iphone18promax5ga/commit/553f72dff0a0f6a8a46f526941cbae603fa5f3df) | `2026-12-27 23:12:14` | `Operator5GA_1.4.0_b14_unsigned.ipa`（`531,173` B） | `7053c7db55a9f114941bfbfa280a74c130e551f84ea70d2eb1c8cbf73b50458b` |
 | `v1.3.4 ～ v1.3.9` | 已弃用并下架 | — | — | 线上 Release 已撤下 | — | — |
@@ -31,7 +32,7 @@
 
 > 注：`v1.3.1` 与 `v1.3.2` 保留为原始 Git 源码提交记录，未补打伪造日期的历史 Tag。
 
-## 3. 完整提交历史（按时间正序，截至 `6c2dd48`）
+## 3. 完整提交历史（按时间正序，截至 `d50f575`）
 
 | # | 提交时间（UTC+8） | Commit | 作者 | 摘要 |
 | --- | --- | --- | --- | --- |
@@ -54,6 +55,17 @@
 | 17 | `2026-12-28 13:02:54` | `efb6b2b` | `biglod` | docs: update README for v1.4.1 (build 15) Release |
 | 18 | `2026-12-28 15:48:31` | `a2207fb` | `biglod` | docs: add attribution statement, GPL-3.0 headers, and embedded IPA notices |
 | 19 | `2026-12-28 17:27:12` | `6c2dd48` | `biglod` | fix: v1.4.2 (build 16) add official 74.0.2 fallback restore, stop swallowing restore errors, and detail asset checks |
+| 20 | `2026-12-28 21:01:10` | `b11630f` | `biglod` | docs: complete release timeline table and evidence archive through v1.4.2 |
+| 21 | `2026-12-28 23:29:03` | `cc84855` | `biglod` | docs: streamline README, consolidate troubleshooting guide, and sync project memory docs |
+| 22 | `2026-12-28 23:35:28` | `9f150c9` | `biglod` | feat: v1.4.3 (build 17) dynamic overlay versions, deep reset, snapshot cleanup, asset self-check, and copy polish |
+| 23 | `2026-12-28 23:52:03` | `24843c1` | `biglod` | feat(preview): native iOS UI overhaul, auto Dark Mode, and macOS Xcode latest-SDK build |
+| 24 | `2026-12-28 23:57:54` | `820540c` | `biglod` | fix(preview): bound permission retries with cancel, smooth progress bar, refine copy, and restore fast Linux CI |
+| 25 | `2026-12-28 23:58:56` | `bc47934` | `biglod` | fix(preview): use UISheetPresentationControllerDetent class name |
+| 26 | `2026-12-29 00:00:04` | `d8c0fc1` | `biglod` | fix(preview): avoid linking QuartzCore for continuous corner curve |
+| 27 | `2026-12-29 00:08:50` | `d3ac10b` | `biglod` | feat(preview): add native ambient glass backdrop, frosted cards, and capsule buttons |
+| 28 | `2026-12-29 00:10:11` | `6b672c4` | `biglod` | fix(preview): use [super init] in SA_GlassCard to avoid linking CoreGraphics CGRectZero |
+| 29 | `2026-12-29 00:23:21` | `c639300` | `biglod` | fix(preview): restore safeArea top anchor and bind setContentScrollView for navbar tracking |
+| 30 | `2026-12-29 00:29:28` | `d50f575` | `biglod` | release: v1.4.3 (build 17) native glass UI, auto Dark Mode, bounded access retry, and dynamic overlay matching |
 
 ## 4. 可核验的内嵌版权标识（自 `a2207fb` / `v1.4.2` 起）
 

@@ -1244,6 +1244,15 @@ static BOOL SA_CopyDirTree(NSString *src, NSString *dst, NSMutableArray<NSString
     }
 }
 
+- (BOOL)ensureSystemAccessOnce {
+    return [self ensureBaseGrants];
+}
+
+- (NSString *)accessStatusText {
+    NSString *s = wq_hotdog_status();
+    return s.length ? s : @"未知状态";
+}
+
 #pragma mark - 只读体检
 
 - (NSDictionary *)statusWithSlot:(NSString *)slot {

@@ -57,3 +57,8 @@
 - **问题版本污染 `original_baseline`**：若用户首次运行的是废弃版本（`v1.3.4～v1.3.9`）或其他工具，`original_baseline` 会永久保存已损坏状态且旧快照无 `app_version`。`v1.4.2` 新增 `restoreOfficialCleanFallbackForCarrierType:slot:error:`（内置官方 `iPhone17 74.0.2` 纯净兜底还原，不依赖历史备份、自动先存 `pre_restore_*` 并保留卡贴其它软链），并标注无版本旧基线；同时首次 `original_baseline` 改为全量备份双卡与四家素材。（后续反馈确认：曾反复切换旧版导致移动卡始终 `LTE` 的用户在重装系统后用新版即恢复正常，印证了旧版污染可令沙盒基线失效。）
 - **`restoreFromSnapshotDirUnlocked:` 静默吞错**：此前未检查 `symlink(...)` 与 `SA_WriteInPlace(...)` 返回值，写失败也误报成功；`v1.4.2` 已统一收集 `writeErrs` 并返回 `NO`。
 - **`unicom_pri.der.pri` 哈希校验失败**：核验官方 `Unicom_cn.ipcc`、仓库与 `v1.3.3/v1.4.0/v1.4.1` 发布包均完全一致（`15,947` B，SHA `e6616fef...`，`testzip()` 无 CRC 错）。单机失败系下载/签名工具丢包损坏或第三方二改包所致；`v1.4.2` 拆分为 `SA_LoadAndVerifyBundledAsset` 明确区分「缺失/不可读」「0 字节」「长度/SHA 不符」（绝不放宽校验），并在 `deep_diag_latest.txt` 加入全量内置素材自检。
+
+## 12. `v1.4.3` UI 玻璃化与 Linux 链接坑点
+- **未链接 `QuartzCore` / `CoreGraphics` 常量**：`ld64.lld` 仅链接 UIKit 等 8 个框架，使用 `kCACornerCurveContinuous`、`CGRectZero` 或错写 `UISheetPresentationDetent` 会报编译/链接失败；应改用 `@"continuous"`、`[super init]` 与 `UISheetPresentationControllerDetent`。
+- **背景层占用 `subviews[0]` 导致大标题重叠**：`SA_InstallAmbientBackdrop(self.view)` 将光晕层插入 `index 0` 后，UIKit 不再自动追踪 `_scrollView` 与导航栏联动；必须保持 `_scrollView.topAnchor` 绑定 `self.view.safeAreaLayoutGuide.topAnchor` 并显式调用 `[self setContentScrollView:_scrollView forEdge:NSDirectionalRectEdgeAll]`。
+- **Linux `clang-17` 最高 SDK 上限**：`theos/sdks` 最新 release 仅至 `iPhoneOS16.5.sdk`，真液态玻璃折射边框需新版 Xcode SDK（`macos-latest` 排队较慢），当前以纯 UIKit `UIVisualEffectView` + 动态高光细边保持秒级出包与零框架膨胀。

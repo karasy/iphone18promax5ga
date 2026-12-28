@@ -27,8 +27,7 @@
     [[NSUserDefaults standardUserDefaults] synchronize];
 
     self.window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-    self.window.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
-    self.window.backgroundColor = [UIColor colorWithRed:0.96 green:0.97 blue:0.98 alpha:1.0];
+    self.window.backgroundColor = [UIColor systemGroupedBackgroundColor];
     self.window.rootViewController = [[UINavigationController alloc] initWithRootViewController:[[ViewController alloc] init]];
     [self.window makeKeyAndVisible];
     CBNTraceLog(@"didFinishLaunching done (window visible)");

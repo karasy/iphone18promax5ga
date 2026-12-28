@@ -32,6 +32,8 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 // hotd0g 服务预热与载体（carrier）状态
 - (void)warmHotdogServices;
 - (BOOL)ensureSystemAccess;
+- (BOOL)ensureSystemAccessOnce;
+- (NSString *)accessStatusText;
 - (BOOL)hotdogCarrierReady;
 - (BOOL)setHotdogCarrierURL:(NSURL *)url;
 
