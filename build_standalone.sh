@@ -77,8 +77,6 @@ d["CFBundleExecutable"] = "CBN5GTool"
 d["CFBundleIdentifier"] = "com.cbn5g.helper.orbitb7636514"
 d["CFBundleDisplayName"] = "运营商5GA助手"
 d["CFBundleName"] = "运营商5GA助手"
-d["CFBundleShortVersionString"] = "1.4.3"
-d["CFBundleVersion"] = "17"
 d["MinimumOSVersion"] = "15.0"
 d["DTPlatformName"] = "iphoneos"
 plistlib.dump(d, open(dst, "wb"), fmt=plistlib.FMT_XML)
@@ -92,6 +90,8 @@ copied = []
 for f in sorted(os.listdir(res_src)):
     if f.startswith("donate_"):
         continue
+    if f.startswith("Default-") and f != "Default-2868h@3x.png":
+        continue
     if f.endswith((".plist", ".der.pri", ".jpg", ".png")):
         shutil.copy2(os.path.join(res_src, f), os.path.join(app, f))
         copied.append(f)
@@ -101,7 +101,8 @@ for f in ("LICENSE", "NOTICE.txt", "STATEMENT.md"):
 print("Copied resources and legal notices:", len(copied), copied)
 PY
 
-IPA_OUT="$BUILD/运营商5GA助手_1.4.3_unsigned.ipa"
+APP_VERSION="$(python3 -c 'import plistlib;print(plistlib.load(open("CBN5GTool/Info.plist","rb"))["CFBundleShortVersionString"])')"
+IPA_OUT="$BUILD/运营商5GA助手_${APP_VERSION}_unsigned.ipa"
 python3 - "$OUT" "$IPA_OUT" <<'PY'
 import sys, zipfile, os, hashlib
 out_dir, out_ipa = sys.argv[1], sys.argv[2]
@@ -127,7 +128,6 @@ print(f"Mach-O: magic={hex(magic)} cputype={hex(cputype)} filetype={ftype} size=
 assert magic == 0xfeedfacf and cputype == 0x100000c
 pl = plistlib.load(open(os.path.join(app, "Info.plist"), "rb"))
 print("App version:", pl["CFBundleShortVersionString"], "build:", pl["CFBundleVersion"])
-assert pl["CFBundleShortVersionString"] == "1.4.3" and pl["CFBundleVersion"] == "17"
 for f in ["cmcc_pri.der.pri", "cmcc_sig_common.plist", "cmcc_sig_override.plist", "cmcc_official_base.plist",
           "unicom_pri.der.pri", "telecom_pri.der.pri", "cbn_official_6162.der.pri", "cbn_official_base.plist",
           "cbn_73_fallback.plist",

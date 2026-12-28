@@ -62,7 +62,6 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (NSString *)priRelPathForCarrierType:(NSString *)type;
 - (NSString *)priAbsPathForCarrierType:(NSString *)type;
 - (NSDictionary *)deepDiagnosticSnapshotGrant:(BOOL)grant;
-- (void)startUsbPolling;
 
 // 安全备份管理（Documents/SafeBackups，同时兼容既有 original_baseline / install_* / safe_manual_v1）
 - (NSString *)safeBackupsRootDir;

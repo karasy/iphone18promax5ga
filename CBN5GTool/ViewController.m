@@ -954,8 +954,6 @@ static UIButton *MKBtn(NSString *title, UIColor *bg, UIColor *fg, CGFloat radius
     self.navigationController.navigationBar.tintColor = CBNBlue();
 
     eng = [StandaloneEngine sharedEngine];
-    [eng startUsbPolling];
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(onUsbTaskDone) name:@"CBN5GSAUsbTaskDone" object:nil];
 
     workQueue = dispatch_queue_create("com.cbn5g.eng.work.v130", DISPATCH_QUEUE_SERIAL);
 
@@ -1036,12 +1034,6 @@ static UIButton *MKBtn(NSString *title, UIColor *bg, UIColor *fg, CGFloat radius
 
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)onUsbTaskDone {
-    if (_isBusy) return;
-    __weak typeof(self) ws = self;
-    dispatch_async(workQueue, ^{ [ws refreshBothSlotsReadOnly]; });
 }
 
 - (void)buildSimpleUI {

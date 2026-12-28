@@ -52,7 +52,6 @@ static NSString * const kSigDir        = @"/private/var/mobile/Library/Carrier B
 static NSString * const kCBNBundle     = @"/System/Library/Carrier Bundles/iPhone/CBN_cn.bundle";
 static NSString * const kSysDefaultBdl = @"/System/Library/Carrier Bundles/iPhone/Default.bundle";
 static NSString * const kSysBundlesRoot = @"/System/Library/Carrier Bundles/iPhone";
-static NSString * const kSAUsbDoneNotif = @"CBN5GSAUsbTaskDone";
 
 static NSString * const kTargetPRIVersion = @"6.2.162";
 static NSString * const kTargetPRIRelPath =
@@ -584,11 +583,7 @@ static BOOL SA_CopyDirTree(NSString *src, NSString *dst, NSMutableArray<NSString
 #pragma mark - StandaloneEngine
 
 @interface StandaloneEngine ()
-@property (nonatomic, assign) BOOL usbTaskRunning;
-@property (nonatomic, strong) NSString *lastUsbTaskId;
-@property (nonatomic, strong) NSTimer *usbTimer;
 @property (nonatomic, copy) void (^logHandler)(NSString *message);
-- (void)pollUsbTaskTick;
 - (NSArray<NSDictionary *> *)bundledAssetsSpecForCarrierType:(NSString *)type;
 - (NSDictionary *)officialBaseDictForCarrierType:(NSString *)type;
 - (BOOL)restoreLastSnapshotWithError:(NSError **)error;
@@ -4242,91 +4237,6 @@ static BOOL SA_SafeSymlink(NSString *linkPath, NSString *targetPath, NSString **
         [full writeToFile:[docs stringByAppendingPathComponent:@"deep_diag_latest.txt"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     }
     return @{@"ok": @YES, @"granted": @(granted), @"report_text": full};
-}
-
-#pragma mark - USB 数据线电脑指令轮询（Documents/task.json -> Documents/result.json）
-
-- (void)startUsbPolling {
-    if ([NSThread isMainThread]) {
-        if (self.usbTimer) return;
-        __weak typeof(self) ws = self;
-        self.usbTimer = [NSTimer scheduledTimerWithTimeInterval:1.2 repeats:YES block:^(NSTimer * _) {
-            [ws pollUsbTaskTick];
-        }];
-        [[NSRunLoop mainRunLoop] addTimer:self.usbTimer forMode:NSRunLoopCommonModes];
-    } else {
-        dispatch_async(dispatch_get_main_queue(), ^{ [self startUsbPolling]; });
-    }
-}
-
-- (void)pollUsbTaskTick {
-    if (self.usbTaskRunning) return;
-    NSString *docs = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
-    if (!docs.length) return;
-    NSString *taskPath = [docs stringByAppendingPathComponent:@"task.json"];
-    NSData *td = [NSData dataWithContentsOfFile:taskPath];
-    if (!td.length) return;
-    NSDictionary *task = [NSJSONSerialization JSONObjectWithData:td options:0 error:nil];
-    if (![task isKindOfClass:[NSDictionary class]]) return;
-    NSString *tid = [task[@"id"] isKindOfClass:[NSString class]] ? task[@"id"] : nil;
-    if (!tid.length || [tid isEqualToString:self.lastUsbTaskId]) return;
-
-    NSString *op = [task[@"op"] isKindOfClass:[NSString class]] ? task[@"op"] : @"status";
-    NSString *slot = [task[@"slot"] isKindOfClass:[NSString class]] ? task[@"slot"] : @"1";
-    NSString *ct = [task[@"carrier_type"] isKindOfClass:[NSString class]] ? task[@"carrier_type"] : nil;
-
-    // 消费即移除 task.json：避免 App 重启后重复执行旧的 install/restore 指令
-    [[NSFileManager defaultManager] removeItemAtPath:taskPath error:nil];
-    self.usbTaskRunning = YES;
-    self.lastUsbTaskId = tid;
-    [self log:@"📱 收到电脑 USB 指令：op=%@, id=%@", op, tid];
-
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSMutableDictionary *res = [NSMutableDictionary dictionary];
-        res[@"id"] = tid;
-        res[@"op"] = op;
-        NSDateFormatter *df = [[NSDateFormatter alloc] init];
-        df.dateFormat = @"HH:mm:ss";
-        res[@"finished_at"] = [df stringFromDate:[NSDate date]];
-        @try {
-            if ([op isEqualToString:@"diag"] || [op isEqualToString:@"deep_diag"]) {
-                BOOL doGrant = task[@"grant"] ? [task[@"grant"] boolValue] : YES;
-                NSDictionary *dr = [self deepDiagnosticSnapshotGrant:doGrant];
-                res[@"ok"] = @YES;
-                res[@"report_text"] = dr[@"report_text"] ?: @"";
-            } else if ([op isEqualToString:@"status"]) {
-                BOOL doGrant = task[@"grant"] ? [task[@"grant"] boolValue] : NO;
-                NSDictionary *st = doGrant ? [self statusWithSystemGrantForSlot:slot carrierType:ct] : [self statusWithSlot:slot carrierType:ct];
-                res[@"ok"] = st[@"ok"] ?: @NO;
-                res[@"report_text"] = st[@"report_text"] ?: st[@"summary"] ?: @"";
-            } else if ([op isEqualToString:@"install"]) {
-                NSError *e = nil;
-                BOOL ok = [self installForSlot:slot carrierType:ct error:&e];
-                res[@"ok"] = @(ok);
-                if (e) res[@"error"] = e.localizedDescription ?: @"未知错误";
-                res[@"report_text"] = ok ? @"USB 远程写入成功，请手动关机再开机生效。" : (e.localizedDescription ?: @"USB 远程写入未完成");
-            } else if ([op isEqualToString:@"restore"]) {
-                NSError *e = nil;
-                BOOL ok = [self restoreForSlot:slot carrierType:ct error:&e];
-                res[@"ok"] = @(ok);
-                if (e) res[@"error"] = e.localizedDescription ?: @"未知错误";
-                res[@"report_text"] = ok ? @"USB 远程单卡隔离恢复成功（另一张卡未改动），请手动关机再开机。" : (e.localizedDescription ?: @"USB 远程恢复未完成");
-            } else {
-                res[@"ok"] = @NO;
-                res[@"error"] = [NSString stringWithFormat:@"不支持的 op：%@", op];
-            }
-        } @catch (NSException *ex) {
-            res[@"ok"] = @NO;
-            res[@"error"] = [NSString stringWithFormat:@"执行异常：%@", ex.reason ?: @""];
-        }
-
-        NSData *outJ = [NSJSONSerialization dataWithJSONObject:res options:NSJSONWritingPrettyPrinted error:nil];
-        if (outJ) [outJ writeToFile:[docs stringByAppendingPathComponent:@"result.json"] atomically:YES];
-        self.usbTaskRunning = NO;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [[NSNotificationCenter defaultCenter] postNotificationName:kSAUsbDoneNotif object:res];
-        });
-    });
 }
 
 @end

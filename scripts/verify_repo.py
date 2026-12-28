@@ -137,6 +137,7 @@ def check_objc_and_sha_pins() -> None:
     assert "onCleanupAutoBackupsTapped" in vc, "Missing cleanup UI entry"
 
     assert "ws->" not in vc, "Unsafe weak-self ivar dereference (ws->) found in ViewController.m"
+    assert "startUsbPolling" not in vc and "task.json" not in eng, "USB remote-command polling must stay removed"
     assert not re.search(r"@available\b|__builtin_available\b", eng + "\n" + vc), (
         "Avoid @available/__builtin_available (requires libclang_rt.ios.a under Linux clang-17)"
     )
@@ -184,10 +185,8 @@ def check_images_and_versions() -> None:
 
     with open(os.path.join(REPO_ROOT, "build_standalone.sh"), "r", encoding="utf-8") as fp:
         bsh = fp.read()
-    assert f'd["CFBundleShortVersionString"] = "{ver}"' in bsh, "build_standalone.sh version mismatch"
-    assert f'd["CFBundleVersion"] = "{bld}"' in bsh, "build_standalone.sh build mismatch"
-    assert f'pl["CFBundleShortVersionString"] == "{ver}"' in bsh, "build_standalone.sh assert version mismatch"
-    assert f'pl["CFBundleVersion"] == "{bld}"' in bsh, "build_standalone.sh assert build mismatch"
+    assert 'plistlib.load(open("CBN5GTool/Info.plist"' in bsh, "build_standalone.sh must read version from Info.plist (single source)"
+    assert f'"{ver}"' not in bsh and '"donate_qr.jpg"' not in bsh, "build_standalone.sh must not hardcode version or donation QR"
 
     with open(os.path.join(REPO_ROOT, "scripts", "build_ipa_linux.sh"), "r", encoding="utf-8") as fp:
         lsh = fp.read()
