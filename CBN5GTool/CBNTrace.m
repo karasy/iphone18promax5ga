@@ -31,7 +31,6 @@ static char g_sigPath[1024];
 static char g_excPath[1024];
 static volatile char g_lastStep[512] = "init";
 static stack_t g_sigStack;
-static struct sigaction g_oldActs[8];
 
 static void cbn_write_cstr(int fd, const char *s) {
     if (fd < 0 || !s) return;
@@ -136,7 +135,7 @@ void CBNTraceInit(void) {
 NSString *CBNExportDiagnostics(void) {
     NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES).firstObject ?: NSTemporaryDirectory();
     NSMutableString *all = [NSMutableString string];
-    [all appendFormat:@"广电5GA助手 诊断日志汇总\n时间：%@\n系统：%@\nApp版本：%@\n\n", [NSDate date], UIDevice.currentDevice.systemVersion, [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?"];
+    [all appendFormat:@"运营商5GA助手 诊断日志汇总\n时间：%@\n系统：%@\nApp版本：%@\n\n", [NSDate date], UIDevice.currentDevice.systemVersion, [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?"];
     NSArray *names = @[@"boot_trace.log", @"exception_last.txt", @"crash_signal.log", @"boot_trace_prev.log"];
     for (NSString *n in names) {
         NSString *p = [doc stringByAppendingPathComponent:n];

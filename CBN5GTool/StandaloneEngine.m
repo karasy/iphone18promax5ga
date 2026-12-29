@@ -16,7 +16,7 @@
  */
 
 #import "CBNTrace.h"
-#import "StandaloneEngine.h"
+#import "StandaloneEngine+Internal.h"
 #import "WQAccess.h"
 #import "WQHotdog.h"
 #import <CoreTelephony/CTTelephonyNetworkInfo.h>
@@ -88,7 +88,7 @@ static NSString *SA_ErrStr(int e) {
 }
 
 // 读取并强校验 App 内置官方素材：区分「缺失/不可读」「空文件」「长度/SHA 不符」，绝不放宽校验
-static NSData *SA_LoadAndVerifyBundledAsset(NSString *filename, NSString *expectedSHA, NSString **errOut) {
+NSData *SA_LoadAndVerifyBundledAsset(NSString *filename, NSString *expectedSHA, NSString **errOut) {
     NSString *bundlePath = [NSBundle mainBundle].bundlePath ?: @"";
     NSString *srcPath = [bundlePath stringByAppendingPathComponent:filename ?: @""];
     NSString *tip = @"请从官方 GitHub Release 重新下载未签名 IPA 并用常用自签工具重签，勿使用第三方二改/代签包";
@@ -466,7 +466,7 @@ static BOOL SA_PrepareDirWritable(NSString *dir, NSMutableArray<NSString *> *cre
     return YES;
 }
 
-// 给目录加锁：先 chmod，后 chflags（与 LockIPCC 顺序完全一致）
+// 给目录加锁：先 chmod，后 chflags
 static BOOL SA_ApplyDirMode(NSString *dir, mode_t mode, BOOL setImmutable, NSString **errOut) {
     wq_grant(dir);
     struct stat st;
@@ -582,20 +582,21 @@ static BOOL SA_CopyDirTree(NSString *src, NSString *dst, NSMutableArray<NSString
 
 #pragma mark - StandaloneEngine
 
-@interface StandaloneEngine ()
-@property (nonatomic, copy) void (^logHandler)(NSString *message);
-- (NSArray<NSDictionary *> *)bundledAssetsSpecForCarrierType:(NSString *)type;
-- (NSDictionary *)officialBaseDictForCarrierType:(NSString *)type;
-- (BOOL)restoreLastSnapshotWithError:(NSError **)error;
-- (BOOL)restoreFromSnapshotDirUnlocked:(NSString *)baseDir error:(NSError **)error;
-- (BOOL)installOtherCarrierForSlot:(NSString *)s carrierType:(NSString *)cType error:(NSError **)error;
-- (void)writeCreatedFiles:(NSArray *)cf dirs:(NSArray *)cd toSnapshotDir:(NSString *)dir mergeWithBaseline:(BOOL)merge;
-@property (nonatomic, strong) NSLock *opLock;
-@property (nonatomic, strong) NSMutableArray<NSString *> *runtimeCreatedFiles;
-@property (nonatomic, strong) NSMutableArray<NSString *> *runtimeCreatedDirs;
-@end
-
 @implementation StandaloneEngine
+
++ (NSString *)appVersionShort {
+    NSString *v = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
+    return v.length ? v : @"1.4.5";
+}
+
++ (NSString *)appBuildString {
+    NSString *b = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"];
+    return b.length ? b : @"18";
+}
+
++ (NSString *)appVersionDisplay {
+    return [NSString stringWithFormat:@"%@ (%@)", [self appVersionShort], [self appBuildString]];
+}
 
 + (instancetype)sharedEngine {
     static StandaloneEngine *s;
@@ -994,21 +995,51 @@ static BOOL SA_CopyDirTree(NSString *src, NSString *dst, NSMutableArray<NSString
     return nil;
 }
 
+static BOOL SA_OverlayNameMatchesMCC(NSString *bn, NSString *mc) {
+    if (!bn.length || !mc.length) return NO;
+    NSString *exactPrefix = [NSString stringWithFormat:@"device+carrier+%@+", mc];
+    if ([bn hasPrefix:exactPrefix]) return YES;
+    // 兼容卡贴自定义长文件名，例如 device+carrier+46011<IMSI后缀>_ID-<ICCID>_ID-.bundle+V64+73.0.plist
+    NSString *imsiPrefix = [NSString stringWithFormat:@"device+carrier+%@", mc];
+    if ([bn hasPrefix:imsiPrefix] && [bn containsString:@"_ID-"] && bn.length > imsiPrefix.length) {
+        unichar next = [bn characterAtIndex:imsiPrefix.length];
+        if (next >= '0' && next <= '9') return YES;
+    }
+    return NO;
+}
+
 - (NSString *)carrierTypeForSlotAuto:(NSString *)slot {
     NSString *simCode = [self mccmncForSlot:slot];
     NSString *t = [self carrierTypeFromMCCMNC:simCode];
     if (t) return t;
 
-    // SIM 上报为空或被卡贴伪装成国外号码时，辅助参考该卡当前软链指向的 Overlay 文件名
+    // SIM 上报为空或被卡贴伪装时，依次检查 carrier/operator 软链与 BundleLinks 软链（兼容卡贴长文件名如 46011..._ID-...）
     NSString *s = [self normalizeSlot:slot];
-    NSString *plistLink = [kPrefsLinkDir stringByAppendingPathComponent:[NSString stringWithFormat:@"com.apple.carrier_%@.plist", s]];
-    char buf[1024];
-    ssize_t n = readlink(plistLink.fileSystemRepresentation, buf, sizeof(buf) - 1);
-    if (n > 0) {
-        buf[n] = '\0';
-        NSString *targetName = [NSString stringWithUTF8String:buf];
-        NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:@"device\\+carrier\\+([0-9]{5,6})\\+" options:0 error:nil];
-        NSTextCheckingResult *match = [re firstMatchInString:targetName options:0 range:NSMakeRange(0, targetName.length)];
+    NSRegularExpression *ovRe = [NSRegularExpression regularExpressionWithPattern:@"device\\+carrier\\+([0-9]{5})" options:0 error:nil];
+    NSArray<NSString *> *plistLinks = @[
+        [kPrefsLinkDir stringByAppendingPathComponent:[NSString stringWithFormat:@"com.apple.carrier_%@.plist", s]],
+        [kPrefsLinkDir stringByAppendingPathComponent:[NSString stringWithFormat:@"com.apple.operator_%@.plist", s]]
+    ];
+    for (NSString *lp in plistLinks) {
+        NSString *targetName = SA_ReadLink(lp);
+        if (!targetName.length) continue;
+        NSTextCheckingResult *match = [ovRe firstMatchInString:targetName options:0 range:NSMakeRange(0, targetName.length)];
+        if (match) {
+            NSString *code = [targetName substringWithRange:[match rangeAtIndex:1]];
+            t = [self carrierTypeFromMCCMNC:code];
+            if (t) return t;
+        }
+    }
+
+    NSRegularExpression *bdlRe = [NSRegularExpression regularExpressionWithPattern:@"^([0-9]{5})(?:$|[^0-9]|[0-9]+_ID-)" options:0 error:nil];
+    NSArray<NSString *> *bdlLinks = @[
+        [kBundleLinksDir stringByAppendingPathComponent:[NSString stringWithFormat:@"Operator%@Bundle.bundle", s]],
+        [kBundleLinksDir stringByAppendingPathComponent:[NSString stringWithFormat:@"Carrier%@Bundle.bundle", s]]
+    ];
+    for (NSString *lp in bdlLinks) {
+        NSString *targetName = SA_ReadLink(lp).lastPathComponent;
+        if (!targetName.length) continue;
+        NSTextCheckingResult *match = [bdlRe firstMatchInString:targetName options:0 range:NSMakeRange(0, targetName.length)];
         if (match) {
             NSString *code = [targetName substringWithRange:[match rangeAtIndex:1]];
             t = [self carrierTypeFromMCCMNC:code];
@@ -1569,7 +1600,7 @@ static BOOL SA_CopyDirTree(NSString *src, NSString *dst, NSMutableArray<NSString
 
     NSMutableDictionary *manifest = [@{
         @"version": @6,
-        @"app_version": @"1.4.3 (17)",
+        @"app_version": [StandaloneEngine appVersionDisplay],
         @"date": [[NSDate date] description],
         @"dirs": mDirs,
         @"links": mLinks,
@@ -1623,7 +1654,7 @@ static BOOL SA_CopyDirTree(NSString *src, NSString *dst, NSMutableArray<NSString
     wq_grant(baseSys);
     wq_grant(@"/System/Library/Carrier Bundles");
 
-    // 1) 本卡当前 BundleLinks/Carrier<S>Bundle.bundle 软链指向的真实目录优先（最贴合 LockIPCC 现状）
+    // 1) 本卡当前 BundleLinks/Carrier<S>Bundle.bundle 软链指向的真实目录优先
     NSArray *bLinks = @[
         [kBundleLinksDir stringByAppendingPathComponent:[NSString stringWithFormat:@"Carrier%@Bundle.bundle", s]],
         [kBundleLinksDir stringByAppendingPathComponent:[NSString stringWithFormat:@"Operator%@Bundle.bundle", s]]
@@ -2913,7 +2944,7 @@ static NSString *SA_FormatBackupStamp(NSDate *date, BOOL forFilename) {
         @"manual_ts": @(now.timeIntervalSince1970),
         @"manual_created_at": SA_FormatBackupStamp(now, NO),
         @"manual_note": trimmedNote,
-        @"manual_app_version": @"1.4.3 (17)"
+        @"manual_app_version": [StandaloneEngine appVersionDisplay]
     };
 
     if (![self recordSnapshotForDirs:dirs links:links overlays:overlays extraFiles:extraFiles metadata:meta backupDir:destDir]) {
@@ -3283,28 +3314,6 @@ static NSString *SA_FormatBackupStamp(NSDate *date, BOOL forFilename) {
     return YES;
 }
 
-// 一键核验 App 内置 27 项官方素材完整性（区分缺失/空文件/哈希不符）
-- (NSDictionary *)verifyBundledAssets {
-    NSUInteger okCnt = 0, failCnt = 0;
-    NSMutableArray<NSString *> *failLines = [NSMutableArray array];
-    for (NSString *ct in @[@"cbn", @"cmcc", @"unicom", @"telecom"]) {
-        for (NSDictionary *item in [self bundledAssetsSpecForCarrierType:ct]) {
-            NSString *ae = nil;
-            if (SA_LoadAndVerifyBundledAsset(item[@"src"], item[@"sha"], &ae)) {
-                okCnt++;
-            } else {
-                failCnt++;
-                [failLines addObject:[NSString stringWithFormat:@"[%@] %@", [self carrierTitleForType:ct], ae ?: item[@"src"]]];
-            }
-        }
-    }
-    NSString *summary = (failCnt == 0)
-        ? [NSString stringWithFormat:@"安装包自检通过 ✅\n四家共 %lu 项内置官方素材全部完整且 SHA-256 一致。", (unsigned long)okCnt]
-        : [NSString stringWithFormat:@"检测到 %lu 项内置素材异常 ❌（通过 %lu 项）：\n%@",
-           (unsigned long)failCnt, (unsigned long)okCnt, [failLines componentsJoinedByString:@"\n"]];
-    return @{@"ok": @(failCnt == 0), @"passed": @(okCnt), @"failed": @(failCnt), @"errors": failLines, @"summary": summary};
-}
-
 // 清理旧的自动快照（install_* 与 pre_restore_*），始终保留 original_baseline、全部手动备份与最近 keepCount 份自动快照
 - (NSDictionary *)cleanupOldAutoBackupsKeepRecent:(NSUInteger)keepCount error:(NSError **)error {
     NSLock *opLockRef = _opLock;
@@ -3629,7 +3638,7 @@ static BOOL SA_SafeSymlink(NSString *linkPath, NSString *targetPath, NSString **
     @try {
         NSDictionary *info = [self carrierInfoForSlot:s forcedType:cType];
         NSArray *spec = [self bundledAssetsSpecForCarrierType:cType];
-        [self log:@"══ 开始写入 %@（卡 %@）5G/5GA 方案（v1.4.3 build 17）══", info[@"title"], s];
+        [self log:@"══ 开始写入 %@（卡 %@）5G/5GA 方案（v%@ build %@）══", info[@"title"], s, [StandaloneEngine appVersionShort], [StandaloneEngine appBuildString]];
         [self log:@"开源免费 (GPL-3.0-or-later) · 作者 biglod <biglod@163.com> · https://github.com/biglod/iphone18promax5ga"];
 
         if (![@[@"cmcc", @"unicom", @"telecom"] containsObject:cType] || spec.count == 0) {
@@ -3669,7 +3678,7 @@ static BOOL SA_SafeSymlink(NSString *linkPath, NSString *targetPath, NSString **
             BOOL matchesMyMCC = NO;
             if ([bn hasPrefix:@"device+carrier+"] && [bn hasSuffix:@".plist"]) {
                 for (NSString *mc in mccList) {
-                    if ([bn hasPrefix:[NSString stringWithFormat:@"device+carrier+%@+", mc]]) { matchesMyMCC = YES; break; }
+                    if (SA_OverlayNameMatchesMCC(bn, mc)) { matchesMyMCC = YES; break; }
                 }
             }
             if (matchesMyMCC) {
@@ -3716,7 +3725,7 @@ static BOOL SA_SafeSymlink(NSString *linkPath, NSString *targetPath, NSString **
             if (![f hasPrefix:@"device+carrier+"] || ![f hasSuffix:@".plist"]) continue;
             BOOL matchMCC = NO;
             for (NSString *mc in mccList) {
-                if ([f hasPrefix:[NSString stringWithFormat:@"device+carrier+%@+", mc]]) { matchMCC = YES; break; }
+                if (SA_OverlayNameMatchesMCC(f, mc)) { matchMCC = YES; break; }
             }
             if (!matchMCC) continue;
             NSString *fp = [kOverlayDir stringByAppendingPathComponent:f];
@@ -4110,7 +4119,7 @@ static BOOL SA_SafeSymlink(NSString *linkPath, NSString *targetPath, NSString **
     uname(&un);
     NSDateFormatter *df = [[NSDateFormatter alloc] init];
     df.dateFormat = @"yyyy-MM-dd HH:mm:ss";
-    [r appendFormat:@"══ 运营商5GA助手 1.4.3 (build 17) 明文深度体检报告 ══\n"];
+    [r appendFormat:@"══ 运营商5GA助手 %@ (build %@) 明文深度体检报告 ══\n", [StandaloneEngine appVersionShort], [StandaloneEngine appBuildString]];
     [r appendFormat:@"开源免费 (GPL-3.0-or-later) · 作者 biglod <biglod@163.com> · https://github.com/biglod/iphone18promax5ga\n"];
     [r appendFormat:@"时间：%@\n设备硬件代号：%s\n系统目录提权：%@\n\n",
         [df stringFromDate:[NSDate date]], un.machine, granted ? @"已申请基础授权（成功）" : @"未提权/基础授权未通过"];

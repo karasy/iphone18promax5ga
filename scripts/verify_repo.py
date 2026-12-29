@@ -112,41 +112,54 @@ def check_objc_and_sha_pins() -> None:
         hdr = fp.read()
     with open(os.path.join(CBN_DIR, "StandaloneEngine.m"), "r", encoding="utf-8") as fp:
         eng = fp.read()
-    with open(os.path.join(CBN_DIR, "ViewController.m"), "r", encoding="utf-8") as fp:
-        vc = fp.read()
+    eng_all = eng
+    for extra in ("StandaloneEngine+Diagnostics.m",):
+        ep = os.path.join(CBN_DIR, extra)
+        if os.path.isfile(ep):
+            with open(ep, "r", encoding="utf-8") as fp:
+                eng_all += "\n" + fp.read()
+
+    ui_all = ""
+    for fn in sorted(os.listdir(CBN_DIR)):
+        if fn.endswith(".m") and not fn.startswith("StandaloneEngine"):
+            with open(os.path.join(CBN_DIR, fn), "r", encoding="utf-8") as fp:
+                ui_all += "\n" + fp.read()
 
     for m in re.findall(r"^[-+]\s*\([^)]+\)\s*([A-Za-z_][A-Za-z0-9_]*)(?::|;)", hdr, re.M):
         pat = rf"^[-+]\s*\([^)]+\)\s*{re.escape(m)}(?:\s*:|\s*\{{)"
-        assert re.search(pat, eng, re.M), f"StandaloneEngine.h method {m} missing in .m"
+        assert re.search(pat, eng_all, re.M), f"StandaloneEngine.h method {m} missing in .m"
 
-    norm_defs = re.findall(r"^static NSString \*SA_NormalizePrivateVar\(", eng, re.M)
+    norm_defs = re.findall(r"^static NSString \*SA_NormalizePrivateVar\(", eng_all, re.M)
     assert len(norm_defs) == 1, f"Expected 1 SA_NormalizePrivateVar definition, found {len(norm_defs)}"
-    assert len(re.findall(r"^static NSData \*SA_LoadAndVerifyBundledAsset\(", eng, re.M)) == 1, (
+    assert len(re.findall(r"^NSData \*SA_LoadAndVerifyBundledAsset\(", eng_all, re.M)) == 1, (
         "Expected SA_LoadAndVerifyBundledAsset helper"
     )
-    assert len(re.findall(r"^static NSString \*SA_ExtractOverlayVersion\(", eng, re.M)) == 1, (
+    assert len(re.findall(r"^static NSString \*SA_ExtractOverlayVersion\(", eng_all, re.M)) == 1, (
         "Expected SA_ExtractOverlayVersion helper"
     )
-    assert '@[@"73.0", @"74.0", @"74.0.2"]' in eng, "Expected ensured overlay list to cover 73.0, 74.0, and 74.0.2"
-    assert "if (writeErrs.count > 0)" in eng, "restoreFromSnapshotDirUnlocked: must surface write errors"
-    assert "restoreOfficialCleanFallbackForCarrierType:" in eng, "Missing official fallback restore"
-    assert "deepResetCarrierForType:" in eng, "Missing deep reset method"
-    assert "cleanupOldAutoBackupsKeepRecent:" in eng, "Missing auto snapshot cleanup method"
-    assert "verifyBundledAssets" in eng, "Missing bundled asset self-check method"
-    assert "onOfficialFallbackTapped:" in vc, "Missing official fallback UI entry"
-    assert "onCleanupAutoBackupsTapped" in vc, "Missing cleanup UI entry"
+    assert '@[@"73.0", @"74.0", @"74.0.2"]' in eng_all, "Expected ensured overlay list to cover 73.0, 74.0, and 74.0.2"
+    assert "if (writeErrs.count > 0)" in eng_all, "restoreFromSnapshotDirUnlocked: must surface write errors"
+    assert "restoreOfficialCleanFallbackForCarrierType:" in eng_all, "Missing official fallback restore"
+    assert "deepResetCarrierForType:" in eng_all, "Missing deep reset method"
+    assert "cleanupOldAutoBackupsKeepRecent:" in eng_all, "Missing auto snapshot cleanup method"
+    assert "verifyBundledAssets" in eng_all, "Missing bundled asset self-check method"
+    assert "onOfficialFallbackTapped:" in ui_all, "Missing official fallback UI entry"
+    assert "onCleanupAutoBackupsTapped" in ui_all, "Missing cleanup UI entry"
 
-    assert "ws->" not in vc, "Unsafe weak-self ivar dereference (ws->) found in ViewController.m"
-    assert "startUsbPolling" not in vc and "task.json" not in eng, "USB remote-command polling must stay removed"
-    assert not re.search(r"@available\b|__builtin_available\b", eng + "\n" + vc), (
+    assert "ws->" not in ui_all, "Unsafe weak-self ivar dereference (ws->) found in UI sources"
+    assert "startUsbPolling" not in (eng_all + ui_all) and "task.json" not in eng_all, "USB remote-command polling must stay removed"
+    assert "sponsor_banner" not in ui_all and "donate_qr" not in ui_all, "Donation/sponsor UI must stay removed"
+    assert not re.search(r"@available\b|__builtin_available\b", eng_all + "\n" + ui_all), (
         "Avoid @available/__builtin_available (requires libclang_rt.ios.a under Linux clang-17)"
     )
+    assert "lockipcc" not in (eng_all + "\n" + ui_all).lower(), "Unexpected LockIPCC reference in source"
+    assert "广电5GA助手" not in (eng_all + "\n" + ui_all), "Legacy app name 广电5GA助手 found"
 
-    sels = sorted(set(re.findall(r"@selector\(([A-Za-z_][A-Za-z0-9_:]*)\)", vc)))
+    sels = sorted(set(re.findall(r"@selector\(([A-Za-z_][A-Za-z0-9_:]*)\)", ui_all)))
     for sel in sels:
         head = sel.split(":")[0]
         pat = rf"^[-+]\s*\([^)]+\)\s*{re.escape(head)}(?:\s*:|\s*\{{)"
-        assert re.search(pat, vc, re.M), f"ViewController.m missing selector impl: {sel}"
+        assert re.search(pat, ui_all, re.M), f"UI sources missing selector impl: {sel}"
 
     consts = dict(re.findall(r'static NSString \* const (k\w+SHA)\s*=\s*@"([0-9a-f]{64})";', eng))
     asset_pairs = re.findall(r'@"src":\s*@"([^"]+)"[^}]*@"sha":\s*(?:@"([0-9a-f]{64})"|(k\w+SHA))', eng)
@@ -164,8 +177,8 @@ def check_objc_and_sha_pins() -> None:
 
 
 def check_images_and_versions() -> None:
-    for fn in ("donate_qr.jpg", "donate_wechat.jpg"):
-        assert not os.path.exists(os.path.join(RES_DIR, fn)), f"Donation QR must not be bundled: {fn}"
+    for fn in ("donate_qr.jpg", "donate_wechat.jpg", "sponsor_banner.jpg"):
+        assert not os.path.exists(os.path.join(RES_DIR, fn)), f"Donation/sponsor image must not be bundled: {fn}"
 
     for fn, exp_w, exp_h in (("AppIcon60x60@2x.png", 120, 120), ("AppIcon60x60@3x.png", 180, 180)):
         with open(os.path.join(RES_DIR, fn), "rb") as fp:
@@ -186,13 +199,13 @@ def check_images_and_versions() -> None:
     with open(os.path.join(REPO_ROOT, "build_standalone.sh"), "r", encoding="utf-8") as fp:
         bsh = fp.read()
     assert 'plistlib.load(open("CBN5GTool/Info.plist"' in bsh, "build_standalone.sh must read version from Info.plist (single source)"
-    assert f'"{ver}"' not in bsh and '"donate_qr.jpg"' not in bsh, "build_standalone.sh must not hardcode version or donation QR"
+    assert f'"{ver}"' not in bsh and '"donate_qr.jpg"' not in bsh and '"sponsor_banner.jpg"' not in bsh, "build_standalone.sh must not hardcode version or donation/sponsor images"
 
     with open(os.path.join(REPO_ROOT, "scripts", "build_ipa_linux.sh"), "r", encoding="utf-8") as fp:
         lsh = fp.read()
-    assert '"donate_wechat.jpg"' not in lsh and '"donate_qr.jpg"' not in lsh, "build_ipa_linux.sh must not require donation QR images"
+    assert '"donate_wechat.jpg"' not in lsh and '"donate_qr.jpg"' not in lsh and '"sponsor_banner.jpg"' not in lsh, "build_ipa_linux.sh must not require donation/sponsor images"
 
-    print(f"[OK] No donation QR images & versions aligned: v{ver} (build {bld})")
+    print(f"[OK] No donation/sponsor images & versions aligned: v{ver} (build {bld})")
 
 
 def check_no_secrets() -> None:

@@ -61,4 +61,14 @@
 ## 12. `v1.4.3` UI 玻璃化与 Linux 链接坑点
 - **未链接 `QuartzCore` / `CoreGraphics` 常量**：`ld64.lld` 仅链接 UIKit 等 8 个框架，使用 `kCACornerCurveContinuous`、`CGRectZero` 或错写 `UISheetPresentationDetent` 会报编译/链接失败；应改用 `@"continuous"`、`[super init]` 与 `UISheetPresentationControllerDetent`。
 - **背景层占用 `subviews[0]` 导致大标题重叠**：`SA_InstallAmbientBackdrop(self.view)` 将光晕层插入 `index 0` 后，UIKit 不再自动追踪 `_scrollView` 与导航栏联动；必须保持 `_scrollView.topAnchor` 绑定 `self.view.safeAreaLayoutGuide.topAnchor` 并显式调用 `[self setContentScrollView:_scrollView forEdge:NSDirectionalRectEdgeAll]`。
-- **Linux `clang-17` 最高 SDK 上限**：`theos/sdks` 最新 release 仅至 `iPhoneOS16.5.sdk`，真液态玻璃折射边框需新版 Xcode SDK（`macos-latest` 排队较慢），当前以纯 UIKit `UIVisualEffectView` + 动态高光细边保持秒级出包与零框架膨胀。
+- **Linux `clang-17` 最高 SDK 上限**：`theos/sdks` 最新 release 仅至 `iPhoneOS16.5.sdk`，真液态玻璃折射边框需新版 Xcode SDK；`v1.4.5` 已切换 GitHub Actions `macos-26`（Xcode 26.6 + `iPhoneOS26.5.sdk`）作为正式构建链路。
+
+## 13. `v1.4.5` 真 Liquid Glass、`CoreGraphics` 常量与 `Assets.car` 体积
+- **未链接 `CoreGraphics` 导致 `CGAffineTransform` 符号报错**：`UIHelpers.m` 光晕微动动画使用 `CGAffineTransformMakeTranslation` / `CGAffineTransformIdentity` 会链接失败；改用结构体字面量 `(CGAffineTransform){1, 0, 0, 1, tx, ty}` 零额外框架通过。
+- **`UIGlassEffect` 禁止叠加假白边与 `clipsToBounds`**：iOS 26+ 下须配合 `UICornerConfiguration`（运行时探测）渲染光学折射高光边。
+- **`Assets.car` 体积来源与后续瘦身待办**：`actool` 将三套 `1024×1024` 图标编为 8 个 rendition、28 段 LZFSE 压缩块（`304 KB`）并因 `universal` 多生成了 `14.9 KB` `AppIcon76x76@2x~ipad.png`。后续计划采用方案 A：`--target-device iphone --optimization space` 无损瘦身。
+- **分类方法声明警告（已清理）**：`StandaloneEngine+Diagnostics.m` 实现的方法已迁入 `StandaloneEngine (DiagnosticsAndUSB)` 分类声明，消除 `-Wobjc-protocol-method-implementation` 警告。
+
+## 14. 卡贴自定义长文件名导致 `carrierTypeForSlotAuto:` 误判 `unknown`
+- **现象**：用户体检报告中 `carrierName`、`SIM MCCMNC` 均为空，`com.apple.carrier_2.plist` 指向卡贴自定义包 `device+carrier+46011<IMSI后缀>_ID-<ICCID>_ID-.bundle+V64+73.0.plist`（而 `com.apple.operator_2.plist` 仍指 `46011+V64+72.0.1.plist`）。旧正则 `device\+carrier\+([0-9]{5,6})\+` 要求 5～6 位数字后紧跟 `+`，导致识别失败。
+- **修复**：`carrierTypeForSlotAuto:` 放宽正则为 `device\+carrier\+([0-9]{5})`，依次兜底读取 `carrier`/`operator` 软链与 `Operator`/`Carrier` BundleLinks 软链前缀；共享 Overlay 判断封装为 `SA_OverlayNameMatchesMCC` 同步兼容卡贴 `_ID-` 长文件名。

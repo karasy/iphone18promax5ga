@@ -2,6 +2,30 @@
 
 所有重要变更均记录于此。版本号遵循 `<CFBundleShortVersionString> (build <CFBundleVersion>)`。
 
+## [1.4.5] (build 18) - 2026-12-29
+
+基于 `v1.4.3` 的重大视觉与架构升级：切换 **`macos-26` + Xcode 26.6 + `iPhoneOS26.5.sdk`** 编译解锁真正的 iOS 26/27 **Liquid Glass**、全页面及二级界面统一适配、新增浅色/深色/着色三态高清图标与深色零闪白启动页、拆分前后台源码模块、修复日志页主线程读大文件卡顿并移除 `LockIPCC` 引用。
+
+### 真 Liquid Glass 与全界面美化（相对 `v1.4.3`）
+- **升级至 `iPhoneOS26.5.sdk` 原生液态玻璃**：CI 切换至 `macos-26`（Xcode 26.6），解锁 iOS 26/27 原生悬浮折射胶囊导航栏与玻璃材质；通过运行时探测接入 `UIGlassEffect`（交互行开启 `interactive = YES`）与 `UICornerConfiguration`（iOS 15–25 自动回退 `SystemThinMaterial`），并去掉原先压住光学折射的假白边与 `clipsToBounds`。
+- **主页更清爽**：右上角恢复清晰易读的**「日志」**文字按钮（在 SDK 26 下自动渲染为悬浮液态玻璃胶囊）；移除底部重复的「运行日志 / 体检」入口卡与页脚冗余的「适配 iOS 15+」；状态切换增加 `0.2s` 淡入过渡，光晕底增加轻量呼吸漂移（遵循系统「减弱动态效果」）。
+- **全部二级界面统一适配**：
+  - **安全备份与恢复**：光晕毛玻璃背景 + 半透明分组行，全面迁至 `UIListContentConfiguration` 与语义色 SF Symbol 图标（绿盾基线 / 蓝书签手动 / 橙恢复前安全点 / 灰时钟自动），并为权限等待补上「取消」按钮。
+  - **运行日志**：黑色终端框重构为随深浅色自适应的 `SA_GlassCard` 液态玻璃卡片，元信息精简为单行（`engine_log.txt · xx KB`），`✅` / `⚠️` / `❌` / `══` 自动着色高亮。
+  - **问题指南 / 开源协议与版权声明**：统一光晕玻璃底与透明正文滚动区，联动悬浮液态玻璃导航栏。
+  - **赞赏支持**：二维码白底外包液态玻璃托框（保留纯白二维码区确保深色模式扫码正常），切换支付宝 / 微信时保存按钮平滑过渡为蓝 / 绿。
+- **三态高清图标与零闪白冷启动**：新增 `CBN5GTool/Assets.xcassets`（浅色亮蓝白字 / 深色曜石深蓝 + 天蓝发光 / 着色黑白三套 `1024×1024` 图标，经 `actool` 编译）；删除 12 张旧 `Default-*.png` 与 `launch_bg.png`，`UILaunchScreen` 改用系统语义背景 `<dict/>`，彻底消除深色模式启动闪白。
+
+### 源码拆分、修复与清理
+- **模块化拆分**：`ViewController.m` 由 2,310 行拆分为 `UIHelpers.h/.m`、`SecondaryViewControllers.h/.m` 与精简版 `ViewController.m`；引擎拆分出 `StandaloneEngine+Internal.h` 与 `StandaloneEngine+Diagnostics.m`（内置素材自检 + USB 轮询）。
+- **日志性能与并发修复**：`LogsViewController` 改为后台串行队列尾读（上限 256 KB，校验大小与 mtime 未变跳过重绘）；USB `task.json` 轮询改至后台 `QOS_CLASS_UTILITY` 队列并在 App 进后台时自动暂停、回前台恢复；主页合并开启/恢复流程为统一 `runSlotOperation:`（全程 `weakSelf`，消除强引用捕获）。
+- **声明与死代码清理**：移除全仓 `LockIPCC` 引用（含随包 `NOTICE.txt` 与 App 内声明弹窗）；修正 `CBNTrace.m` 旧名 `广电5GA助手` → `运营商5GA助手` 及空日志提示「生成体检」→「体检」；清理死代码 `g_oldActs`、`CBNCardBg()`、`MKBtn()` 与 macOS 多余的 `-lSystem` 链接参数；版本号统一由 `Info.plist` 动态读取（消除 6 处硬编码）；备份页文件选择器增加运行时 `UTType` 探测；`verify_repo.py` 扩展覆盖全部拆分模块并新增 `LockIPCC` / 旧名回归拦截。
+
+- **卡贴长文件名自动识别修复（同版本资产热更新，commit `2c2e0e9`）**：`carrierTypeForSlotAuto:` 正则放宽至 5 位前缀并兜底读取 `operator_<S>.plist` 与 `Operator/Carrier<S>Bundle.bundle` 软链，解决卡贴自定义长文件名（如 `46011…_ID-…_ID-.bundle`）误判为 `未识别`；新增 `SA_OverlayNameMatchesMCC` 同步兼容共享 Overlay 判断；分类声明归位后 `CBN5GTool/*.m` 零编译警告。
+- **新增第三方赞助展示卡片（同版本资产更新）**：主页「赞赏支持」下方新增 3:2 液态玻璃圆角海报卡（**小钢科技 GSM** 原版海报，未改动原图，右上角标注 `赞助 · 第三方`，深色模式叠加 `0.12` 柔和压暗）；点击先弹出确认框与第三方免责声明再跳转 Safari（`https://www.xgkjgsm.com`），零广告 SDK、零联网请求。
+
+> 说明：因 `actool` 将三套 `1024×1024` 图标编入 `Assets.car`（LZFSE 约 `304 KB`）且含 iPad `76x76@2x` 槽位，初版包体约 `895 KB`；叠加随包原版赞助海报 `Resources/sponsor_banner.jpg`（`232,952` 字节）后约 `1,126 KB`（后续版本计划启用 `--target-device iphone --optimization space` 无损瘦身）。
+
 ## [1.4.3] (build 17) - 2026-12-29
 
 全面翻新原生玻璃质感 UI 与自动深色模式、修复写入等待阶段卡住与进度条跳变、动态适配未来 iOS Overlay 版本，并新增二级强力重置、旧快照清理与安装包自检。

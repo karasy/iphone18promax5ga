@@ -17,6 +17,7 @@
 
 #import "AppDelegate.h"
 #import "ViewController.h"
+#import "StandaloneEngine.h"
 #import "CBNTrace.h"
 
 @implementation AppDelegate
@@ -32,5 +33,11 @@
     [self.window makeKeyAndVisible];
     CBNTraceLog(@"didFinishLaunching done (window visible)");
     return YES;
+}
+
+- (void)applicationDidEnterBackground:(UIApplication *)application {
+}
+
+- (void)applicationWillEnterForeground:(UIApplication *)application {
 }
 @end

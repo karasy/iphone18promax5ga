@@ -41,7 +41,7 @@ import os, plistlib, sys
 with open(sys.argv[1], "rb") as fp:
     pl = plistlib.load(fp)
 ver = os.environ.get("APP_VERSION") or str(pl.get("CFBundleShortVersionString", "0.0.0"))
-bld = os.environ.get("APP_BUILD") or str(pl.get("CFBundleVersion", "1"))
+bld = os.environ.get("APP_BUILD") or str(pl.get("CFBundleVersion", "18"))
 exe = str(pl.get("CFBundleExecutable", "CBN5GTool"))
 bid = str(pl.get("CFBundleIdentifier", "com.cbn5g.helper.orbitb7636514"))
 print(f"{ver}\n{bld}\n{exe}\n{bid}")
@@ -81,7 +81,7 @@ fi
 
 echo "=== Compiling App sources (ARC) ==="
 APP_OBJS=()
-for name in main CBNTrace AppDelegate ViewController StandaloneEngine; do
+for name in main CBNTrace AppDelegate UIHelpers SecondaryViewControllers ViewController StandaloneEngine StandaloneEngine+Diagnostics; do
   echo "-> CBN5GTool/${name}.m"
   "$LLVM" "${COMMON_FLAGS[@]}" -Werror=unused-property-ivar -fobjc-arc \
     -c "$SRC/CBN5GTool/${name}.m" -o "$OBJ/${name}.o"
@@ -133,9 +133,7 @@ import os, shutil, sys
 res_src, repo_src, app = sys.argv[1:4]
 copied = []
 for f in sorted(os.listdir(res_src)):
-    if f.startswith("donate_"):
-        continue
-    if f.startswith("Default-") and f != "Default-2868h@3x.png":
+    if f.startswith(("donate_", "sponsor_", "Default-")) or f == "launch_bg.png":
         continue
     if f.endswith((".plist", ".der.pri", ".jpg", ".png")):
         shutil.copy2(os.path.join(res_src, f), os.path.join(app, f))
@@ -190,8 +188,7 @@ print(f"Info.plist: id={pl.get('CFBundleIdentifier')} version={pl.get('CFBundleS
 assert pl.get("CFBundleIdentifier") == expected_id
 assert str(pl.get("CFBundleShortVersionString")) == expected_ver
 assert str(pl.get("CFBundleVersion")) == expected_bld
-assert pl.get("UILaunchScreen"), "Missing UILaunchScreen"
-assert pl.get("UILaunchImages"), "Missing UILaunchImages"
+assert "UILaunchScreen" in pl, "Missing UILaunchScreen"
 
 required = [
     "cmcc_pri.der.pri",
@@ -208,7 +205,6 @@ required = [
     "cmcc_official_742_clean.plist",
     "unicom_official_742_clean.plist",
     "telecom_official_742_clean.plist",
-    "launch_bg.png",
     "LICENSE",
     "NOTICE.txt",
     "STATEMENT.md",

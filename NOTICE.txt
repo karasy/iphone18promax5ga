@@ -13,7 +13,7 @@
    - 许可证：GPL-3.0-or-later（代码位于 Vendor/WQAccess/，原始 LICENSE 文件随附）
 
 3. 运营商 Bundle / Overlay 配置适配思路
-   - 参考自 CarrierLab、LockIPCC 等社区开源项目与公开技术分析。
+   - 参考自 CarrierLab 等社区开源项目与公开技术分析。
 
 依据 GNU GPL v3 第 10 条，本项目作为包含上述 GPL-3.0 代码的衍生作品，整体以 GPL-3.0-or-later 协议发布。
 请任何二次分发与修改者保留原版权声明、本 NOTICE 与 LICENSE，并公开对应源代码。

@@ -6,16 +6,17 @@
 ## 1. 项目概览
 - **目标**：美版 iPhone 18 Pro Max（X80 基带）运营商 5G / 5GA 参数配置工具，纯本地运行、无联网上报，GPL-3.0-or-later。
 - **技术栈**：Objective-C（ARC，iOS 15.0+）+ `Vendor/WQAccess`（hotd0g / worse_query）。
-- **当前版本**：`1.4.3 (build 17)`（基于稳定基线 `v1.3.3` 干净重构；旧 `v1.3.4～v1.3.9` 已弃用）。
+- **当前版本**：`1.4.5 (build 18)`（基于稳定基线 `v1.3.3` 干净重构；旧 `v1.3.4～v1.3.9` 已弃用）。
 - **Bundle ID**：`com.cbn5g.helper.orbitb7636514`，显示名：`运营商5GA助手`。
 
 ## 2. 目录速览
-- `CBN5GTool/`：App 核心源码（`StandaloneEngine.h/.m` 引擎与备份模块、`ViewController.m` 主页/备份管理/日志/指南、`CBNTrace.m` 崩溃与启动轨迹、`Info.plist` 版本元数据）。
-- `Resources/`：四家运营商 Overlay 底稿（可改）、27 项苹果官方带签名原件（**严禁改动**）、桌面图标（`AppIcon60x60@2x.png` / `@3x.png`）、启动图（本分支已移除打赏收款码）。
+- `CBN5GTool/`：App 核心源码（`StandaloneEngine.h/.m` 核心引擎与备份、`StandaloneEngine+Internal.h` / `StandaloneEngine+Diagnostics.m` 素材自检（本分支已移除 USB 轮询）、`UIHelpers.h/.m` 液态玻璃与公共组件、`SecondaryViewControllers.h/.m` 指南/日志/备份管理、`ViewController.m` 主页、`Assets.xcassets` 三态图标、`CBNTrace.m` 崩溃轨迹、`Info.plist` 版本元数据）。
+- `Resources/`：四家运营商 Overlay 底稿（可改）、27 项苹果官方带签名原件（**严禁改动**）、回退图标（`AppIcon60x60@2x.png` / `@3x.png`）（本分支已移除打赏收款码与第三方赞助海报）。
 - `docs/`：项目记忆与维权档案（`ARCHITECTURE.md` 架构、`PITFALLS.md` 踩坑本、`EVIDENCE_TIMELINE.md` 发布时间线与权属核验）。
 - `LICENSE` / `NOTICE.txt` / `STATEMENT.md`：GPL-3.0 协议、第三方致谢与正式版权声明（构建时随附进 `.app` 包）。
 - `Vendor/WQAccess/`：第三方 GPL-3.0 授权库（无必要不改动）。
-- `scripts/build_ipa_linux.sh`：Linux / GitHub Actions 云端 arm64 未签名 IPA 构建脚本。
+- `scripts/build_ipa_macos.sh`：`macos-26` / Xcode 26 + `iPhoneOS26.5.sdk` + `actool` 正式出包脚本（解锁真 Liquid Glass）。
+- `scripts/build_ipa_linux.sh`：Linux `ubuntu-24.04` 备用快速出包脚本。
 - `scripts/verify_repo.py`：跨平台纯标准库静态门禁校验脚本（plist、不变量、SHA-256、ObjC 语法与选择器）。
 - `stub_include/xpc/xpc.h`：面向 `iPhoneOS16.5.sdk` 缺失 `<xpc/xpc.h>` 时的最小兼容桩（必须同时含 `xpc_object_t` 与 `xpc_type_t`）。
 - `.github/workflows/build-ipa.yml`：GitHub Actions 自动门禁与出包工作流（输出 Artifact `Operator5GA_<ver>_b<build>_unsigned.ipa`）。

@@ -41,7 +41,7 @@ COMMON_FLAGS=(
 )
 
 echo "=== Compiling App sources (ARC) ==="
-for name in main CBNTrace AppDelegate ViewController StandaloneEngine; do
+for name in main CBNTrace AppDelegate UIHelpers SecondaryViewControllers ViewController StandaloneEngine StandaloneEngine+Diagnostics; do
   echo "-> $name.m"
   "$LLVM" "${COMMON_FLAGS[@]}" -Werror=unused-property-ivar -fobjc-arc -c "$SRC/CBN5GTool/$name.m" -o "$OBJ/$name.o"
 done
@@ -88,9 +88,7 @@ import sys, os, shutil
 res_src, repo_src, app = sys.argv[1:4]
 copied = []
 for f in sorted(os.listdir(res_src)):
-    if f.startswith("donate_"):
-        continue
-    if f.startswith("Default-") and f != "Default-2868h@3x.png":
+    if f.startswith(("donate_", "sponsor_", "Default-")) or f == "launch_bg.png":
         continue
     if f.endswith((".plist", ".der.pri", ".jpg", ".png")):
         shutil.copy2(os.path.join(res_src, f), os.path.join(app, f))

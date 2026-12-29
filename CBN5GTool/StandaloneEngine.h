@@ -25,6 +25,9 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 @interface StandaloneEngine : NSObject
 
 + (instancetype)sharedEngine;
++ (NSString *)appVersionShort;
++ (NSString *)appBuildString;
++ (NSString *)appVersionDisplay;
 
 // 日志回调（后台线程触发，UI 层需自行切回主线程刷新）
 - (void)setLogHandler:(nullable void (^)(NSString *message))handler;
@@ -71,7 +74,6 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (NSArray<NSDictionary *> *)listAllBackups;
 - (nullable NSDictionary *)createManualBackupWithNote:(nullable NSString *)note error:(NSError *_Nullable *_Nullable)error;
 - (NSDictionary *)verifyBackupAtPath:(NSString *)backupPath;
-- (NSDictionary *)verifyBundledAssets;
 - (BOOL)restoreFromBackupPath:(NSString *)backupPath error:(NSError *_Nullable *_Nullable)error;
 - (BOOL)restoreOfficialCleanFallbackForCarrierType:(NSString *)carrierType slot:(nullable NSString *)slot error:(NSError *_Nullable *_Nullable)error;
 - (BOOL)deepResetCarrierForType:(NSString *)carrierType slot:(nullable NSString *)slot error:(NSError *_Nullable *_Nullable)error;
@@ -84,6 +86,10 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (void)log:(NSString *)fmt, ... NS_FORMAT_FUNCTION(1, 2);
 - (NSString *)carrierNameForSlot:(NSString *)slot;
 
+@end
+
+@interface StandaloneEngine (DiagnosticsAndUSB)
+- (NSDictionary *)verifyBundledAssets;
 @end
 
 NS_ASSUME_NONNULL_END
