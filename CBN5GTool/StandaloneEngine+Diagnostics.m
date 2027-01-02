@@ -24,7 +24,7 @@
 - (NSDictionary *)verifyBundledAssets {
     NSUInteger okCnt = 0, failCnt = 0;
     NSMutableArray<NSString *> *failLines = [NSMutableArray array];
-    for (NSString *ct in @[@"cbn", @"cmcc", @"unicom", @"telecom"]) {
+    for (NSString *ct in @[@"cbn", @"cmcc", @"unicom", @"cuniq", @"singtel", @"telecom"]) {
         for (NSDictionary *item in [self bundledAssetsSpecForCarrierType:ct]) {
             NSString *ae = nil;
             if (SA_LoadAndVerifyBundledAsset(item[@"src"], item[@"sha"], &ae)) {
@@ -36,7 +36,7 @@
         }
     }
     NSString *summary = (failCnt == 0)
-        ? [NSString stringWithFormat:@"安装包自检通过 ✅\n四家共 %lu 项内置官方素材全部完整且 SHA-256 一致。", (unsigned long)okCnt]
+        ? [NSString stringWithFormat:@"安装包自检通过 ✅\n六家共 %lu 项内置官方素材全部完整且 SHA-256 一致。", (unsigned long)okCnt]
         : [NSString stringWithFormat:@"检测到 %lu 项内置素材异常 ❌（通过 %lu 项）：\n%@",
            (unsigned long)failCnt, (unsigned long)okCnt, [failLines componentsJoinedByString:@"\n"]];
     return @{@"ok": @(failCnt == 0), @"passed": @(okCnt), @"failed": @(failCnt), @"errors": failLines, @"summary": summary};

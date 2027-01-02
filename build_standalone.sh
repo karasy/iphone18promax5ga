@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 WORK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$WORK"
@@ -41,9 +41,21 @@ COMMON_FLAGS=(
 )
 
 echo "=== Compiling App sources (ARC) ==="
-for name in main CBNTrace AppDelegate UIHelpers SecondaryViewControllers ViewController StandaloneEngine StandaloneEngine+Diagnostics; do
-  echo "-> $name.m"
-  "$LLVM" "${COMMON_FLAGS[@]}" -Werror=unused-property-ivar -fobjc-arc -c "$SRC/CBN5GTool/$name.m" -o "$OBJ/$name.o"
+APP_SRCS=(main CBNTrace AppDelegate UIHelpers SecondaryViewControllers ViewController StandaloneEngine StandaloneEngine+Diagnostics)
+APP_OBJS=()
+for name in "${APP_SRCS[@]}"; do
+  case "$name" in
+    UIHelpers|SecondaryViewControllers|ViewController)
+      EXTRA_OPT=(-Oz)
+      echo "-> $name.m (-Oz)"
+      ;;
+    *)
+      EXTRA_OPT=(-O2)
+      echo "-> $name.m (-O2)"
+      ;;
+  esac
+  "$LLVM" "${COMMON_FLAGS[@]}" "${EXTRA_OPT[@]}" -Werror=unused-property-ivar -fobjc-arc -c "$SRC/CBN5GTool/$name.m" -o "$OBJ/$name.o"
+  APP_OBJS+=("$OBJ/$name.o")
 done
 
 echo "=== Compiling WQAccess library sources (ARC) ==="
@@ -61,7 +73,8 @@ echo "=== Linking arm64 Mach-O ==="
   -fuse-ld=lld -B"$LLD_DIR" \
   -Wl,-platform_version,ios,15.0,16.5 \
   -Wl,-dead_strip \
-  "$OBJ/main.o" "$OBJ/CBNTrace.o" "$OBJ/AppDelegate.o" "$OBJ/ViewController.o" "$OBJ/StandaloneEngine.o" \
+  -Wl,-S \
+  "${APP_OBJS[@]}" \
   "$OBJ/WQCore.o" "$OBJ/WQAccess.o" "$OBJ/WQHotdog.o" "$OBJ/WQLaunchServices.o" "$OBJ/WQLocalization.o" \
   -framework UIKit -framework Foundation -framework CoreTelephony -framework Security \
   -lsqlite3 -lobjc -lSystem \
@@ -77,6 +90,8 @@ d["CFBundleExecutable"] = "CBN5GTool"
 d["CFBundleIdentifier"] = "com.cbn5g.helper.orbitb7636514"
 d["CFBundleDisplayName"] = "运营商5GA助手"
 d["CFBundleName"] = "运营商5GA助手"
+d["CFBundleShortVersionString"] = "1.5.2"
+d["CFBundleVersion"] = "24"
 d["MinimumOSVersion"] = "15.0"
 d["DTPlatformName"] = "iphoneos"
 plistlib.dump(d, open(dst, "wb"), fmt=plistlib.FMT_XML)
@@ -90,7 +105,17 @@ copied = []
 for f in sorted(os.listdir(res_src)):
     if f.startswith(("donate_", "sponsor_", "Default-")) or f == "launch_bg.png":
         continue
-    if f.endswith((".plist", ".der.pri", ".jpg", ".png")):
+    if f.endswith(".der.pri.b64"):
+        # Binary .pri assets are stored base64-encoded so they can be pushed
+        # through the text-only GitHub connector; decode into the bundle.
+        import base64 as _b64
+        out_name = f[:-4]
+        with open(os.path.join(res_src, f), "rb") as _fp:
+            _data = _b64.b64decode(_fp.read())
+        with open(os.path.join(app, out_name), "wb") as _fp:
+            _fp.write(_data)
+        copied.append(out_name)
+    elif f.endswith((".plist", ".der.pri", ".jpg", ".png")):
         shutil.copy2(os.path.join(res_src, f), os.path.join(app, f))
         copied.append(f)
 for f in ("LICENSE", "NOTICE.txt", "STATEMENT.md"):
@@ -99,17 +124,17 @@ for f in ("LICENSE", "NOTICE.txt", "STATEMENT.md"):
 print("Copied resources and legal notices:", len(copied), copied)
 PY
 
-APP_VERSION="$(python3 -c 'import plistlib;print(plistlib.load(open("CBN5GTool/Info.plist","rb"))["CFBundleShortVersionString"])')"
-IPA_OUT="$BUILD/运营商5GA助手_${APP_VERSION}_unsigned.ipa"
+IPA_OUT="$BUILD/运营商5GA助手_1.5.2_unsigned.ipa"
 python3 - "$OUT" "$IPA_OUT" <<'PY'
 import sys, zipfile, os, hashlib
 out_dir, out_ipa = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(out_ipa, "w", zipfile.ZIP_DEFLATED) as zf:
+with zipfile.ZipFile(out_ipa, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
     for r, ds, fs in os.walk(os.path.join(out_dir, "Payload")):
         for f in sorted(fs):
             full = os.path.join(r, f)
             arc = os.path.relpath(full, out_dir).replace(os.sep, "/")
             zi = zipfile.ZipInfo.from_file(full, arc)
+            zi.create_system = 3
             zi.external_attr = (0o755 if f == "CBN5GTool" else 0o644) << 16
             with open(full, "rb") as fp:
                 zf.writestr(zi, fp.read(), compress_type=zipfile.ZIP_DEFLATED)
@@ -126,8 +151,15 @@ print(f"Mach-O: magic={hex(magic)} cputype={hex(cputype)} filetype={ftype} size=
 assert magic == 0xfeedfacf and cputype == 0x100000c
 pl = plistlib.load(open(os.path.join(app, "Info.plist"), "rb"))
 print("App version:", pl["CFBundleShortVersionString"], "build:", pl["CFBundleVersion"])
+assert pl["CFBundleShortVersionString"] == "1.5.2" and pl["CFBundleVersion"] == "24"
 for f in ["cmcc_pri.der.pri", "cmcc_sig_common.plist", "cmcc_sig_override.plist", "cmcc_official_base.plist",
-          "unicom_pri.der.pri", "telecom_pri.der.pri", "cbn_official_6162.der.pri", "cbn_official_base.plist",
+          "unicom_pri.der.pri", "cuniq_bundle_carrier.plist", "cuniq_bundle_info.plist",
+          "cuniq_bundle_root_override.plist", "cuniq_pri.der.pri", "cuniq_sig_common.plist",
+          "cuniq_sig_override.plist", "cuniq_official_742_clean.plist",
+          "singtel_bundle_carrier.plist", "singtel_bundle_info.plist",
+          "singtel_bundle_root_override.plist", "singtel_pri.der.pri",
+          "singtel_sig_common.plist", "singtel_sig_override.plist", "singtel_official_742_clean.plist",
+          "telecom_pri.der.pri", "cbn_official_6162.der.pri", "cbn_official_base.plist",
           "cbn_73_fallback.plist",
           "AppIcon60x60@2x.png", "AppIcon60x60@3x.png",
           "cmcc_official_742_clean.plist", "unicom_official_742_clean.plist", "telecom_official_742_clean.plist",

@@ -37,8 +37,8 @@ META_OUT="$(python3 - "$SRC/CBN5GTool/Info.plist" <<'PY'
 import os, plistlib, sys
 with open(sys.argv[1], "rb") as fp:
     pl = plistlib.load(fp)
-ver = os.environ.get("APP_VERSION") or str(pl.get("CFBundleShortVersionString", "1.4.5"))
-bld = os.environ.get("APP_BUILD") or str(pl.get("CFBundleVersion", "18"))
+ver = os.environ.get("APP_VERSION") or str(pl.get("CFBundleShortVersionString", "1.5.2"))
+bld = os.environ.get("APP_BUILD") or str(pl.get("CFBundleVersion", "24"))
 exe = str(pl.get("CFBundleExecutable", "CBN5GTool"))
 bid = str(pl.get("CFBundleIdentifier", "com.cbn5g.helper.orbitb7636514"))
 print(f"{ver}\n{bld}\n{exe}\n{bid}")
@@ -78,8 +78,17 @@ fi
 echo "=== Compiling App sources (ARC) ==="
 APP_OBJS=()
 for name in main CBNTrace AppDelegate UIHelpers SecondaryViewControllers ViewController StandaloneEngine StandaloneEngine+Diagnostics; do
-  echo "-> CBN5GTool/${name}.m"
-  "$CLANG" "${COMMON_FLAGS[@]}" -Werror=unused-property-ivar -fobjc-arc \
+  case "$name" in
+    UIHelpers|SecondaryViewControllers|ViewController)
+      EXTRA_OPT=(-Oz)
+      echo "-> CBN5GTool/${name}.m (-Oz)"
+      ;;
+    *)
+      EXTRA_OPT=(-O2)
+      echo "-> CBN5GTool/${name}.m (-O2)"
+      ;;
+  esac
+  "$CLANG" "${COMMON_FLAGS[@]}" "${EXTRA_OPT[@]}" -Werror=unused-property-ivar -fobjc-arc \
     -c "$SRC/CBN5GTool/${name}.m" -o "$OBJ/${name}.o"
   APP_OBJS+=("$OBJ/${name}.o")
 done
@@ -103,7 +112,17 @@ echo "=== Linking arm64 Mach-O via Apple ld ==="
   -lsqlite3 -lobjc \
   -o "$APP/${APP_EXE}"
 
-chmod 0755 "$APP/${APP_EXE}"
+APP_BIN="$APP/${APP_EXE}"
+BIN_SIZE_BEFORE="$(wc -c < "$APP_BIN" | tr -d ' ')"
+if xcrun --find strip >/dev/null 2>&1; then
+  xcrun strip -x "$APP_BIN"
+  BIN_SIZE_AFTER="$(wc -c < "$APP_BIN" | tr -d ' ')"
+  echo "Stripped local symbols (xcrun strip -x): ${BIN_SIZE_BEFORE} -> ${BIN_SIZE_AFTER} bytes (delta $((BIN_SIZE_AFTER - BIN_SIZE_BEFORE)) B)"
+else
+  echo "xcrun strip not found; skipping strip (size: ${BIN_SIZE_BEFORE} bytes)"
+fi
+
+chmod 0755 "$APP_BIN"
 
 python3 - "$SRC/CBN5GTool/Info.plist" "$APP/Info.plist" "$APP_EXE" "$APP_ID" "$APP_VERSION" "$APP_BUILD" "$SDK_VER" "$SDK_BUILD" "$DTXCODE" "$XCODE_BUILD" <<'PY'
 import plistlib, sys
@@ -138,7 +157,17 @@ copied = []
 for f in sorted(os.listdir(res_src)):
     if f.startswith(("donate_", "sponsor_", "Default-")) or f == "launch_bg.png":
         continue
-    if f.endswith((".plist", ".der.pri", ".jpg", ".png")):
+    if f.endswith(".der.pri.b64"):
+        # Binary .pri assets are stored base64-encoded so they can be pushed
+        # through the text-only GitHub connector; decode into the bundle.
+        import base64 as _b64
+        out_name = f[:-4]
+        with open(os.path.join(res_src, f), "rb") as _fp:
+            _data = _b64.b64decode(_fp.read())
+        with open(os.path.join(app, out_name), "wb") as _fp:
+            _fp.write(_data)
+        copied.append(out_name)
+    elif f.endswith((".plist", ".der.pri", ".jpg", ".png")):
         shutil.copy2(os.path.join(res_src, f), os.path.join(app, f))
         copied.append(f)
 for f in ("LICENSE", "NOTICE.txt", "STATEMENT.md"):
@@ -152,6 +181,8 @@ if [[ -d "$SRC/CBN5GTool/Assets.xcassets" ]] && xcrun --find actool >/dev/null 2
   xcrun actool "$SRC/CBN5GTool/Assets.xcassets" \
     --compile "$APP" \
     --platform iphoneos \
+    --target-device iphone \
+    --optimization space \
     --minimum-deployment-target 15.0 \
     --app-icon AppIcon \
     --output-partial-info-plist "$OBJ/assetcatalog_info.plist" >/dev/null
@@ -175,7 +206,7 @@ IPA_OUT="$BUILD/$IPA_NAME"
 IPA_SHA256="$(python3 - "$OUT" "$IPA_OUT" "$APP_EXE" <<'PY'
 import hashlib, os, sys, zipfile
 out_dir, out_ipa, exe_name = sys.argv[1:4]
-with zipfile.ZipFile(out_ipa, "w", zipfile.ZIP_DEFLATED) as zf:
+with zipfile.ZipFile(out_ipa, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
     for root, dirs, files in os.walk(os.path.join(out_dir, "Payload")):
         dirs.sort()
         for f in sorted(files):
@@ -214,10 +245,50 @@ assert str(pl.get("CFBundleShortVersionString")) == expected_ver
 assert str(pl.get("CFBundleVersion")) == expected_bld
 assert "UILaunchScreen" in pl
 
+assert "biglod" in str(pl.get("NSHumanReadableCopyright", "")), "Missing author copyright in Info.plist"
+
+required = [
+    "cmcc_pri.der.pri",
+    "cmcc_sig_common.plist",
+    "cmcc_sig_override.plist",
+    "cmcc_official_base.plist",
+    "unicom_pri.der.pri",
+    "cuniq_bundle_carrier.plist",
+    "cuniq_bundle_info.plist",
+    "cuniq_bundle_root_override.plist",
+    "cuniq_pri.der.pri",
+    "cuniq_sig_common.plist",
+    "cuniq_sig_override.plist",
+    "cuniq_official_742_clean.plist",
+    "singtel_bundle_carrier.plist",
+    "singtel_bundle_info.plist",
+    "singtel_bundle_root_override.plist",
+    "singtel_pri.der.pri",
+    "singtel_sig_common.plist",
+    "singtel_sig_override.plist",
+    "singtel_official_742_clean.plist",
+    "telecom_pri.der.pri",
+    "cbn_official_6162.der.pri",
+    "cbn_official_base.plist",
+    "cbn_73_fallback.plist",
+    "AppIcon60x60@2x.png",
+    "AppIcon60x60@3x.png",
+    "cmcc_official_742_clean.plist",
+    "unicom_official_742_clean.plist",
+    "telecom_official_742_clean.plist",
+    "LICENSE",
+    "NOTICE.txt",
+    "STATEMENT.md",
+]
+for req in required:
+    assert os.path.isfile(os.path.join(app, req)), f"Missing resource in .app: {req}"
+
 with zipfile.ZipFile(ipa_path, "r") as zf:
     names = zf.namelist()
     exe_arc = f"Payload/{exe_name}.app/{exe_name}"
     assert exe_arc in names
+    for req in required:
+        assert f"Payload/{exe_name}.app/{req}" in names, f"Missing {req}"
     exe_mode = (zf.getinfo(exe_arc).external_attr >> 16) & 0o777
     assert exe_mode == 0o755
     forbidden = [n for n in names if "_CodeSignature" in n or n.endswith((".mobileprovision", ".pem", ".p12", ".key"))]

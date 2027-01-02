@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Repository invariant checker for Operator 5GA Helper (stdlib only)."""
+import base64
 import hashlib
 import os
 import plistlib
@@ -63,23 +64,25 @@ def check_plists() -> None:
 
 def check_carrier_invariants() -> None:
     expected = {
-        "cbn_official_base.plist": None,
-        "cbn_73_fallback.plist": None,
-        "cmcc_official_742_clean.plist": None,
-        "cmcc_official_base.plist": None,
-        "unicom_official_742_clean.plist": None,
-        "unicom_official_base.plist": None,
-        "telecom_official_742_clean.plist": "ims.mnc011.mcc460.3gppnetwork.org",
-        "telecom_official_base.plist": None,
+        "cbn_official_base.plist": (None, "NRCA"),
+        "cbn_73_fallback.plist": (None, "NRCA"),
+        "cmcc_official_742_clean.plist": (None, "NRCA"),
+        "cmcc_official_base.plist": (None, "NRCA"),
+        "cuniq_official_742_clean.plist": (None, "NRCA"),
+        "singtel_official_742_clean.plist": (None, "NRPlus"),
+        "unicom_official_742_clean.plist": (None, "NRCA"),
+        "unicom_official_base.plist": (None, "NRCA"),
+        "telecom_official_742_clean.plist": ("ims.mnc011.mcc460.3gppnetwork.org", "NRCA"),
+        "telecom_official_base.plist": (None, "NRCA"),
     }
-    for fn, exp_sim in expected.items():
+    for fn, (exp_sim, exp_ind) in expected.items():
         with open(os.path.join(RES_DIR, fn), "rb") as fp:
             d = plistlib.load(fp)
         assert d.get("Show5GStandaloneSwitch") is True, f"{fn}: Show5GStandaloneSwitch != True"
         assert d.get("Enable5GStandaloneByDefault") is True, f"{fn}: Enable5GStandaloneByDefault != True"
         assert d.get("ShowVoNRSwitch") is True, f"{fn}: ShowVoNRSwitch != True"
         assert d.get("SupportsVoNR") is True, f"{fn}: SupportsVoNR != True"
-        assert d.get("DataIndicatorOverrideForNRMmwave") == "NRCA", f"{fn}: NRCA != 'NRCA'"
+        assert d.get("DataIndicatorOverrideForNRMmwave") == exp_ind, f"{fn}: indicator != {exp_ind!r}"
         got_sim = (d.get("IMSConfig", {}).get("SIM") or {}).get("CarrierDomain")
         assert got_sim == exp_sim, f"{fn}: IMSConfig.SIM.CarrierDomain={got_sim!r}, expected {exp_sim!r}"
 
@@ -88,7 +91,7 @@ def check_carrier_invariants() -> None:
     ims_keys = set(cbn.get("IMSConfig", {}).keys())
     required_cbn_ims = {"ConferenceCalling", "Media", "SMS", "Signaling", "Voice", "XCAP"}
     assert required_cbn_ims.issubset(ims_keys), f"cbn_official_base.plist missing IMSConfig keys: {required_cbn_ims - ims_keys}"
-    print("[OK] Verified 8 overlay bases (SA=True, VoNR=True, NRCA=NRCA, IMSConfig.SIM exact, CBN IMSConfig complete)")
+    print(f"[OK] Verified {len(expected)} overlay bases (SA=True, VoNR=True, indicator exact, IMSConfig.SIM exact, CBN IMSConfig complete)")
 
 
 def check_objc_and_sha_pins() -> None:
@@ -146,14 +149,23 @@ def check_objc_and_sha_pins() -> None:
     assert "onOfficialFallbackTapped:" in ui_all, "Missing official fallback UI entry"
     assert "onCleanupAutoBackupsTapped" in ui_all, "Missing cleanup UI entry"
 
-    assert "ws->" not in ui_all, "Unsafe weak-self ivar dereference (ws->) found in UI sources"
-    assert "startUsbPolling" not in (eng_all + ui_all) and "task.json" not in eng_all, "USB remote-command polling must stay removed"
-    assert "sponsor_banner" not in ui_all and "donate_qr" not in ui_all, "Donation/sponsor UI must stay removed"
-    assert not re.search(r"@available\b|__builtin_available\b", eng_all + "\n" + ui_all), (
+    all_m = eng_all + "\n" + ui_all
+    assert "ws->" not in all_m, "Unsafe weak-self ivar dereference (ws->) found in CBN5GTool/*.m"
+    assert not re.search(r"@available\b|__builtin_available\b", all_m), (
         "Avoid @available/__builtin_available (requires libclang_rt.ios.a under Linux clang-17)"
     )
-    assert "lockipcc" not in (eng_all + "\n" + ui_all).lower(), "Unexpected LockIPCC reference in source"
-    assert "广电5GA助手" not in (eng_all + "\n" + ui_all), "Legacy app name 广电5GA助手 found"
+    assert not re.search(r"\b(CGPointZero|CGSizeZero|CGRectZero)\b", all_m), (
+        "Avoid CGPointZero/CGSizeZero/CGRectZero (CoreGraphics is not linked; use CGPointMake/CGSizeMake/CGRectMake)"
+    )
+    assert "startUsbPolling" not in all_m and "task.json" not in all_m, "USB remote-command polling must stay removed"
+    assert "sponsor_banner" not in ui_all and "donate_qr" not in ui_all and "DonateViewController" not in ui_all and "xgkjgsm" not in ui_all, "Donation/sponsor UI must stay removed"
+    assert "lockipcc" not in all_m.lower(), "Unexpected LockIPCC reference in source"
+    assert "广电5GA助手" not in all_m, "Legacy app name 广电5GA助手 found"
+    assert "initForOpeningContentTypes" not in ui_all, "Avoid raw objc_msgSend on initForOpeningContentTypes (ARC ownership UB)"
+    assert "SA_NormalizePrivateVar(dir)" in eng_all, "SA_PrepareDirWritable must normalize dir with SA_NormalizePrivateVar"
+    assert 'roamMatch = ([pn containsString:@"NonPublicNetwork.bundle/"] && [pn hasSuffix:@".der.pri"] && pv.length > 0' in eng_all, (
+        "roamMatch must verify pv.length > 0"
+    )
 
     sels = sorted(set(re.findall(r"@selector\(([A-Za-z_][A-Za-z0-9_:]*)\)", ui_all)))
     for sel in sels:
@@ -166,8 +178,13 @@ def check_objc_and_sha_pins() -> None:
     assert len(asset_pairs) >= 20, f"Unexpectedly few SHA-pinned assets: {len(asset_pairs)}"
     for fn, hexsha, kname in asset_pairs:
         want = hexsha or consts[kname]
-        with open(os.path.join(RES_DIR, fn), "rb") as fp:
-            got = hashlib.sha256(fp.read()).hexdigest()
+        _path = os.path.join(RES_DIR, fn)
+        if not os.path.exists(_path) and os.path.exists(_path + ".b64"):
+            with open(_path + ".b64", "rb") as fp:
+                got = hashlib.sha256(base64.b64decode(fp.read())).hexdigest()
+        else:
+            with open(_path, "rb") as fp:
+                got = hashlib.sha256(fp.read()).hexdigest()
         assert got == want, f"SHA-256 mismatch for {fn}: got={got} want={want}"
 
     print(
@@ -198,12 +215,32 @@ def check_images_and_versions() -> None:
 
     with open(os.path.join(REPO_ROOT, "build_standalone.sh"), "r", encoding="utf-8") as fp:
         bsh = fp.read()
-    assert 'plistlib.load(open("CBN5GTool/Info.plist"' in bsh, "build_standalone.sh must read version from Info.plist (single source)"
-    assert f'"{ver}"' not in bsh and '"donate_qr.jpg"' not in bsh and '"sponsor_banner.jpg"' not in bsh, "build_standalone.sh must not hardcode version or donation/sponsor images"
+    assert f'd["CFBundleShortVersionString"] = "{ver}"' in bsh, "build_standalone.sh version mismatch"
+    assert f'd["CFBundleVersion"] = "{bld}"' in bsh, "build_standalone.sh build mismatch"
+    assert f'pl["CFBundleShortVersionString"] == "{ver}"' in bsh, "build_standalone.sh assert version mismatch"
+    assert f'pl["CFBundleVersion"] == "{bld}"' in bsh, "build_standalone.sh assert build mismatch"
+    assert '"${APP_OBJS[@]}"' in bsh and "StandaloneEngine+Diagnostics" in bsh and "SecondaryViewControllers" in bsh and "UIHelpers" in bsh, (
+        "build_standalone.sh must link all App objects via APP_OBJS"
+    )
 
     with open(os.path.join(REPO_ROOT, "scripts", "build_ipa_linux.sh"), "r", encoding="utf-8") as fp:
         lsh = fp.read()
     assert '"donate_wechat.jpg"' not in lsh and '"donate_qr.jpg"' not in lsh and '"sponsor_banner.jpg"' not in lsh, "build_ipa_linux.sh must not require donation/sponsor images"
+    assert f'CFBundleShortVersionString", "{ver}"' in lsh and f'CFBundleVersion", "{bld}"' in lsh, "build_ipa_linux.sh fallback version/build mismatch"
+
+    with open(os.path.join(REPO_ROOT, "scripts", "build_ipa_macos.sh"), "r", encoding="utf-8") as fp:
+        msh = fp.read()
+    assert f'CFBundleShortVersionString", "{ver}"' in msh and f'CFBundleVersion", "{bld}"' in msh, "build_ipa_macos.sh fallback version/build mismatch"
+    assert "NSHumanReadableCopyright" in msh, "build_ipa_macos.sh missing NSHumanReadableCopyright assertion"
+    assert '"donate_wechat.jpg"' not in msh and '"donate_qr.jpg"' not in msh and '"sponsor_banner.jpg"' not in msh, "build_ipa_macos.sh must not require donation/sponsor images"
+    assert '"donate_qr.jpg"' not in bsh and '"sponsor_banner.jpg"' not in bsh, "build_standalone.sh must not require donation/sponsor images"
+    assert "NSPhotoLibraryAddUsageDescription" not in info, "Photo-library permission must stay removed with donation UI"
+
+    with open(os.path.join(CBN_DIR, "StandaloneEngine.m"), "r", encoding="utf-8") as fp:
+        eng_ver_src = fp.read()
+    assert f'v.length ? v : @"{ver}"' in eng_ver_src and f'b.length ? b : @"{bld}"' in eng_ver_src, (
+        "StandaloneEngine.m appVersionShort/appBuildString fallback version/build mismatch"
+    )
 
     print(f"[OK] No donation/sponsor images & versions aligned: v{ver} (build {bld})")
 

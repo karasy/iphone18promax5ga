@@ -23,23 +23,45 @@ NS_ASSUME_NONNULL_BEGIN
 
 UIColor *CBNBlue(void);
 UIColor *CBNBg(void);
+UIColor *CBNCardBg(void);
 UIColor *CBNInk(void);
 UIColor *CBNSub(void);
 UIColor *CBNGreen(void);
-UIColor *SA_GlassTableCellBg(void);
 
 BOOL SA_IsLiquidGlassAvailable(void);
+BOOL SA_ReduceTransparency(void);
 UIVisualEffect *SA_MakeGlassEffect(BOOL interactive);
 void SA_ApplySquircle(UIView *v, CGFloat radius);
 void SA_ApplyGlassCorners(UIView *v, CGFloat radius, BOOL capsule);
 
-/// 原生液态玻璃 / 毛玻璃卡片（iOS 26+ 使用 UIGlassEffect + UICornerConfiguration，iOS 15–25 回退 SystemThinMaterial）
+/// 动态字体与等宽字体辅助（自动随系统文字大小缩放）
+UIFont *SA_DynamicFont(UIFontTextStyle style, CGFloat baseSize, UIFontWeight weight);
+UIFont *SA_MonoFont(CGFloat baseSize);
+
+/// 轻量触觉反馈辅助
+void SA_HapticLight(void);
+void SA_HapticSelect(void);
+void SA_HapticNotify(UINotificationFeedbackType type);
+
+/// 共享视觉令牌构建器
+CGFloat SA_HairlineHeight(void);
+UIView *SA_MakeHairlineSeparator(CGFloat leadingInset);
+UIView *SA_MakeIconBadge(NSString *symName, UIColor *tint, CGFloat size, CGFloat radius);
+UIView *SA_MakeBadgePill(NSString *text, UIColor *fg, UIColor *bg, UILabel *_Nullable *_Nullable outLabel);
+
+/// 原生高可读卡片（尊重「降低透明度」；仅 interactive 且 iOS 26+ 未降低透明度时启用真 UIGlassEffect）
 @interface SA_GlassCard : UIView
 @property (nonatomic, strong, readonly) UIView *contentView;
 - (instancetype)initWithRadius:(CGFloat)radius interactive:(BOOL)interactive;
 @end
 
-/// 纯 UIKit 柔和渐变光晕玻璃底，支持极轻量呼吸漂移（遵循系统「减弱动态效果」）
+/// 带 0.12s 按压高亮反馈与无障碍语义的原生点击行容器
+@interface SA_PressableRow : UIControl
+@property (nonatomic, strong, readonly) UIView *contentView;
+@property (nonatomic, assign) BOOL usesSubtleScale;
+@end
+
+/// 轻量冷静系统分组背景（已移除全屏常驻 blur 与无限动画，大幅降低 GPU/内存占用）
 @interface SA_AmbientBackdropView : UIView
 - (void)startAmbientMotion;
 - (void)stopAmbientMotion;
@@ -51,7 +73,7 @@ SA_AmbientBackdropView *SA_InstallAmbientBackdrop(UIView *hostView);
 UILabel *MKLabel(NSString *text, CGFloat size, UIFontWeight weight, UIColor *color);
 UIView *MKCard(UIStackView *_Nullable *_Nullable outStack, CGFloat spacing, UIEdgeInsets insets);
 UIButton *MKCfgBtn(NSString *title, NSString *_Nullable symName, BOOL filled, UIColor *_Nullable tint, UIColor *fg, CGFloat fontSize);
-UIView *MKRowCard(NSString *symName, UIColor *tint, NSString *title, NSString *subtitle, UILabel *_Nullable *_Nullable subOut, id target, SEL action);
+UIButton *MKSecondaryBtn(NSString *title, NSString *_Nullable symName, CGFloat fontSize);
 
 /// 共享有界权限获取 helper（最多 maxRetries 次、100ms 取消切片）
 BOOL SA_EnsureAccessWithCancel(StandaloneEngine *eng,

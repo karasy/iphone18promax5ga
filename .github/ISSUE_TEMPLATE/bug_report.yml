@@ -1,0 +1,57 @@
+name: 问题反馈 / 适配异常
+description: 提交 5G/5GA 配置异常、机型识别问题或通话故障（请附上一屏摘要）
+title: "[反馈] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先打开 App 右上角 **「日志」→ 点「体检」→ 切到「摘要」点击「复制」**，并自行打码手机号、ICCID 等隐私信息。
+  - type: input
+    id: app_version
+    attributes:
+      label: App 版本
+      placeholder: 例如：v1.4.7 (build 20)
+      value: v1.4.7 (build 20)
+    validations:
+      required: true
+  - type: dropdown
+    id: compat_mode
+    attributes:
+      label: 主页顶部「机型模式胶囊」显示
+      options:
+        - X80 完整模式
+        - 老高通兼容模式
+        - 被硬拦截（不支持）
+        - 未显示 / 不清楚
+    validations:
+      required: true
+  - type: input
+    id: device_ios
+    attributes:
+      label: 机型 / 地区版本 / iOS 版本 / 是否有锁
+      placeholder: 例如：美版 iPhone 18 Pro Max (iPhone19,3) / iOS 27.3.1 / 有锁卡贴
+    validations:
+      required: true
+  - type: input
+    id: carrier
+    attributes:
+      label: 运营商与卡槽情况
+      placeholder: 例如：卡1 移动 46000，卡2 电信 46011
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 现象描述与已尝试操作
+      description: 说明发生了什么（如无 5GA / VoNR 隐藏 / 通话断网 / 报错提示），以及是否试过切换 PLMN、关机重启或恢复官方底稿。
+    validations:
+      required: true
+  - type: textarea
+    id: diag_summary
+    attributes:
+      label: 一屏诊断摘要（diag_summary_latest.txt）
+      description: 可直接粘贴 App「日志 → 摘要」复制的内容；如需完整日志可附「导出完整诊断包」文本。
+      render: text
+    validations:
+      required: false

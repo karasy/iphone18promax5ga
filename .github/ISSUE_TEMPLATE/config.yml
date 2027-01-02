@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 下载最新未签名安装包（Releases）
+    url: https://github.com/biglod/iphone18promax5ga/releases/latest
+    about: 仅从官方 Release 下载并核对 SHA-256
+  - name: 版权声明与维权联系
+    url: https://github.com/biglod/iphone18promax5ga/blob/main/STATEMENT.md
+    about: 转载、引用、分发规范及侵权联系方式（biglod@163.com）

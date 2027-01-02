@@ -19,10 +19,38 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@interface TextDetailViewController : UIViewController
-- (instancetype)initWithTitle:(NSString *)title reportText:(NSString *)reportText;
+/// 原生半屏模式选择 Sheet（替代超长透明 UIAlertController）
+@interface ModeSelectSheetController : UIViewController
+- (instancetype)initWithTitle:(NSString *)title
+                    badgeText:(NSString *)badgeText
+                   badgeColor:(UIColor *)badgeColor
+                  summaryText:(NSString *)summaryText
+                  warningText:(nullable NSString *)warningText
+                      options:(NSArray<NSDictionary *> *)options
+                     onSelect:(void (^)(NSString *modeKey))onSelect;
 @end
 
+/// Tab 2「工具」页（收拢排障工具、备份与恢复、保护与日常开关、开发者调试、关于与支持）
+@interface ToolsViewController : UIViewController
+@property (nonatomic, readonly) BOOL isOperationBusy;
+@property (nonatomic, copy, nullable) BOOL (^isHomeBusy)(void);
+@property (nonatomic, copy, nullable) void (^onOptionsChanged)(void);
+- (void)openGuideTopic:(nullable NSString *)topicId;
+- (void)openLogs;
++ (UIViewController *)makeLicenseViewController;
+@end
+
+@interface TextDetailViewController : UIViewController
+- (instancetype)initWithTitle:(NSString *)title reportText:(NSString *)reportText;
+- (instancetype)initWithTitle:(NSString *)title
+                   reportText:(NSString *)reportText
+                  actionTitle:(nullable NSString *)actionTitle
+                actionHandler:(nullable void (^)(UIViewController *vc))actionHandler;
+@end
+
+@interface GuideViewController : UITableViewController <UISearchResultsUpdating>
+- (instancetype)initWithInitialTopicId:(nullable NSString *)topicId;
+@end
 
 @interface LogsViewController : UIViewController
 @end
