@@ -63,23 +63,25 @@ def check_plists() -> None:
 
 def check_carrier_invariants() -> None:
     expected = {
-        "cbn_official_base.plist": None,
-        "cbn_73_fallback.plist": None,
-        "cmcc_official_742_clean.plist": None,
-        "cmcc_official_base.plist": None,
-        "unicom_official_742_clean.plist": None,
-        "unicom_official_base.plist": None,
-        "telecom_official_742_clean.plist": "ims.mnc011.mcc460.3gppnetwork.org",
-        "telecom_official_base.plist": None,
+        "cbn_official_base.plist": (None, "NRCA"),
+        "cbn_73_fallback.plist": (None, "NRCA"),
+        "cmcc_official_742_clean.plist": (None, "NRCA"),
+        "cmcc_official_base.plist": (None, "NRCA"),
+        "cuniq_official_742_clean.plist": (None, "NRCA"),
+        "singtel_official_742_clean.plist": (None, "NRPlus"),
+        "unicom_official_742_clean.plist": (None, "NRCA"),
+        "unicom_official_base.plist": (None, "NRCA"),
+        "telecom_official_742_clean.plist": ("ims.mnc011.mcc460.3gppnetwork.org", "NRCA"),
+        "telecom_official_base.plist": (None, "NRCA"),
     }
-    for fn, exp_sim in expected.items():
+    for fn, (exp_sim, exp_ind) in expected.items():
         with open(os.path.join(RES_DIR, fn), "rb") as fp:
             d = plistlib.load(fp)
         assert d.get("Show5GStandaloneSwitch") is True, f"{fn}: Show5GStandaloneSwitch != True"
         assert d.get("Enable5GStandaloneByDefault") is True, f"{fn}: Enable5GStandaloneByDefault != True"
         assert d.get("ShowVoNRSwitch") is True, f"{fn}: ShowVoNRSwitch != True"
         assert d.get("SupportsVoNR") is True, f"{fn}: SupportsVoNR != True"
-        assert d.get("DataIndicatorOverrideForNRMmwave") == "NRCA", f"{fn}: NRCA != 'NRCA'"
+        assert d.get("DataIndicatorOverrideForNRMmwave") == exp_ind, f"{fn}: indicator != {exp_ind!r}"
         got_sim = (d.get("IMSConfig", {}).get("SIM") or {}).get("CarrierDomain")
         assert got_sim == exp_sim, f"{fn}: IMSConfig.SIM.CarrierDomain={got_sim!r}, expected {exp_sim!r}"
 
@@ -88,7 +90,7 @@ def check_carrier_invariants() -> None:
     ims_keys = set(cbn.get("IMSConfig", {}).keys())
     required_cbn_ims = {"ConferenceCalling", "Media", "SMS", "Signaling", "Voice", "XCAP"}
     assert required_cbn_ims.issubset(ims_keys), f"cbn_official_base.plist missing IMSConfig keys: {required_cbn_ims - ims_keys}"
-    print("[OK] Verified 8 overlay bases (SA=True, VoNR=True, NRCA=NRCA, IMSConfig.SIM exact, CBN IMSConfig complete)")
+    print(f"[OK] Verified {len(expected)} overlay bases (SA=True, VoNR=True, indicator exact, IMSConfig.SIM exact, CBN IMSConfig complete)")
 
 
 def check_objc_and_sha_pins() -> None:
@@ -112,40 +114,61 @@ def check_objc_and_sha_pins() -> None:
         hdr = fp.read()
     with open(os.path.join(CBN_DIR, "StandaloneEngine.m"), "r", encoding="utf-8") as fp:
         eng = fp.read()
-    with open(os.path.join(CBN_DIR, "ViewController.m"), "r", encoding="utf-8") as fp:
-        vc = fp.read()
+    eng_all = eng
+    for extra in ("StandaloneEngine+Diagnostics.m",):
+        ep = os.path.join(CBN_DIR, extra)
+        if os.path.isfile(ep):
+            with open(ep, "r", encoding="utf-8") as fp:
+                eng_all += "\n" + fp.read()
+
+    ui_all = ""
+    for fn in sorted(os.listdir(CBN_DIR)):
+        if fn.endswith(".m") and not fn.startswith("StandaloneEngine"):
+            with open(os.path.join(CBN_DIR, fn), "r", encoding="utf-8") as fp:
+                ui_all += "\n" + fp.read()
 
     for m in re.findall(r"^[-+]\s*\([^)]+\)\s*([A-Za-z_][A-Za-z0-9_]*)(?::|;)", hdr, re.M):
         pat = rf"^[-+]\s*\([^)]+\)\s*{re.escape(m)}(?:\s*:|\s*\{{)"
-        assert re.search(pat, eng, re.M), f"StandaloneEngine.h method {m} missing in .m"
+        assert re.search(pat, eng_all, re.M), f"StandaloneEngine.h method {m} missing in .m"
 
-    norm_defs = re.findall(r"^static NSString \*SA_NormalizePrivateVar\(", eng, re.M)
+    norm_defs = re.findall(r"^static NSString \*SA_NormalizePrivateVar\(", eng_all, re.M)
     assert len(norm_defs) == 1, f"Expected 1 SA_NormalizePrivateVar definition, found {len(norm_defs)}"
-    assert len(re.findall(r"^static NSData \*SA_LoadAndVerifyBundledAsset\(", eng, re.M)) == 1, (
+    assert len(re.findall(r"^NSData \*SA_LoadAndVerifyBundledAsset\(", eng_all, re.M)) == 1, (
         "Expected SA_LoadAndVerifyBundledAsset helper"
     )
-    assert len(re.findall(r"^static NSString \*SA_ExtractOverlayVersion\(", eng, re.M)) == 1, (
+    assert len(re.findall(r"^static NSString \*SA_ExtractOverlayVersion\(", eng_all, re.M)) == 1, (
         "Expected SA_ExtractOverlayVersion helper"
     )
-    assert '@[@"73.0", @"74.0", @"74.0.2"]' in eng, "Expected ensured overlay list to cover 73.0, 74.0, and 74.0.2"
-    assert "if (writeErrs.count > 0)" in eng, "restoreFromSnapshotDirUnlocked: must surface write errors"
-    assert "restoreOfficialCleanFallbackForCarrierType:" in eng, "Missing official fallback restore"
-    assert "deepResetCarrierForType:" in eng, "Missing deep reset method"
-    assert "cleanupOldAutoBackupsKeepRecent:" in eng, "Missing auto snapshot cleanup method"
-    assert "verifyBundledAssets" in eng, "Missing bundled asset self-check method"
-    assert "onOfficialFallbackTapped:" in vc, "Missing official fallback UI entry"
-    assert "onCleanupAutoBackupsTapped" in vc, "Missing cleanup UI entry"
+    assert '@[@"73.0", @"74.0", @"74.0.2"]' in eng_all, "Expected ensured overlay list to cover 73.0, 74.0, and 74.0.2"
+    assert "if (writeErrs.count > 0)" in eng_all, "restoreFromSnapshotDirUnlocked: must surface write errors"
+    assert "restoreOfficialCleanFallbackForCarrierType:" in eng_all, "Missing official fallback restore"
+    assert "deepResetCarrierForType:" in eng_all, "Missing deep reset method"
+    assert "cleanupOldAutoBackupsKeepRecent:" in eng_all, "Missing auto snapshot cleanup method"
+    assert "verifyBundledAssets" in eng_all, "Missing bundled asset self-check method"
+    assert "onOfficialFallbackTapped:" in ui_all, "Missing official fallback UI entry"
+    assert "onCleanupAutoBackupsTapped" in ui_all, "Missing cleanup UI entry"
 
-    assert "ws->" not in vc, "Unsafe weak-self ivar dereference (ws->) found in ViewController.m"
-    assert not re.search(r"@available\b|__builtin_available\b", eng + "\n" + vc), (
+    all_m = eng_all + "\n" + ui_all
+    assert "ws->" not in all_m, "Unsafe weak-self ivar dereference (ws->) found in CBN5GTool/*.m"
+    assert not re.search(r"@available\b|__builtin_available\b", all_m), (
         "Avoid @available/__builtin_available (requires libclang_rt.ios.a under Linux clang-17)"
     )
+    assert not re.search(r"\b(CGPointZero|CGSizeZero|CGRectZero)\b", all_m), (
+        "Avoid CGPointZero/CGSizeZero/CGRectZero (CoreGraphics is not linked; use CGPointMake/CGSizeMake/CGRectMake)"
+    )
+    assert "lockipcc" not in all_m.lower(), "Unexpected LockIPCC reference in source"
+    assert "广电5GA助手" not in all_m, "Legacy app name 广电5GA助手 found"
+    assert "initForOpeningContentTypes" not in ui_all, "Avoid raw objc_msgSend on initForOpeningContentTypes (ARC ownership UB)"
+    assert "SA_NormalizePrivateVar(dir)" in eng_all, "SA_PrepareDirWritable must normalize dir with SA_NormalizePrivateVar"
+    assert 'roamMatch = ([pn containsString:@"NonPublicNetwork.bundle/"] && [pn hasSuffix:@".der.pri"] && pv.length > 0' in eng_all, (
+        "roamMatch must verify pv.length > 0"
+    )
 
-    sels = sorted(set(re.findall(r"@selector\(([A-Za-z_][A-Za-z0-9_:]*)\)", vc)))
+    sels = sorted(set(re.findall(r"@selector\(([A-Za-z_][A-Za-z0-9_:]*)\)", ui_all)))
     for sel in sels:
         head = sel.split(":")[0]
         pat = rf"^[-+]\s*\([^)]+\)\s*{re.escape(head)}(?:\s*:|\s*\{{)"
-        assert re.search(pat, vc, re.M), f"ViewController.m missing selector impl: {sel}"
+        assert re.search(pat, ui_all, re.M), f"UI sources missing selector impl: {sel}"
 
     consts = dict(re.findall(r'static NSString \* const (k\w+SHA)\s*=\s*@"([0-9a-f]{64})";', eng))
     asset_pairs = re.findall(r'@"src":\s*@"([^"]+)"[^}]*@"sha":\s*(?:@"([0-9a-f]{64})"|(k\w+SHA))', eng)
@@ -163,7 +186,7 @@ def check_objc_and_sha_pins() -> None:
 
 
 def check_images_and_versions() -> None:
-    for fn in ("donate_qr.jpg", "donate_wechat.jpg"):
+    for fn in ("donate_qr.jpg", "donate_wechat.jpg", "sponsor_banner.jpg"):
         with open(os.path.join(RES_DIR, fn), "rb") as fp:
             assert fp.read(3) == b"\xff\xd8\xff", f"{fn} is not a valid JPEG"
 
@@ -189,10 +212,25 @@ def check_images_and_versions() -> None:
     assert f'd["CFBundleVersion"] = "{bld}"' in bsh, "build_standalone.sh build mismatch"
     assert f'pl["CFBundleShortVersionString"] == "{ver}"' in bsh, "build_standalone.sh assert version mismatch"
     assert f'pl["CFBundleVersion"] == "{bld}"' in bsh, "build_standalone.sh assert build mismatch"
+    assert '"${APP_OBJS[@]}"' in bsh and "StandaloneEngine+Diagnostics" in bsh and "SecondaryViewControllers" in bsh and "UIHelpers" in bsh, (
+        "build_standalone.sh must link all App objects via APP_OBJS"
+    )
 
     with open(os.path.join(REPO_ROOT, "scripts", "build_ipa_linux.sh"), "r", encoding="utf-8") as fp:
         lsh = fp.read()
-    assert '"donate_wechat.jpg"' in lsh and '"donate_qr.jpg"' in lsh, "build_ipa_linux.sh missing QR checks"
+    assert '"donate_wechat.jpg"' in lsh and '"donate_qr.jpg"' in lsh and '"sponsor_banner.jpg"' in lsh, "build_ipa_linux.sh missing image checks"
+    assert f'CFBundleShortVersionString", "{ver}"' in lsh and f'CFBundleVersion", "{bld}"' in lsh, "build_ipa_linux.sh fallback version/build mismatch"
+
+    with open(os.path.join(REPO_ROOT, "scripts", "build_ipa_macos.sh"), "r", encoding="utf-8") as fp:
+        msh = fp.read()
+    assert f'CFBundleShortVersionString", "{ver}"' in msh and f'CFBundleVersion", "{bld}"' in msh, "build_ipa_macos.sh fallback version/build mismatch"
+    assert "NSHumanReadableCopyright" in msh, "build_ipa_macos.sh missing NSHumanReadableCopyright assertion"
+
+    with open(os.path.join(CBN_DIR, "StandaloneEngine.m"), "r", encoding="utf-8") as fp:
+        eng_ver_src = fp.read()
+    assert f'v.length ? v : @"{ver}"' in eng_ver_src and f'b.length ? b : @"{bld}"' in eng_ver_src, (
+        "StandaloneEngine.m appVersionShort/appBuildString fallback version/build mismatch"
+    )
 
     print(f"[OK] QR images valid & versions aligned: v{ver} (build {bld})")
 

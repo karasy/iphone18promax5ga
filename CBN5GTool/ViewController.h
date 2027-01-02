@@ -16,5 +16,14 @@
  */
 
 #import <UIKit/UIKit.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
 @interface ViewController : UIViewController
+/// 供 UITabBarControllerDelegate 与「工具」页拦截并发写入/恢复操作
+@property (nonatomic, readonly) BOOL isOperationBusy;
+/// 当「工具」页修改全局 5G 图标等偏好后，刷新双卡菜单缓存
+- (void)syncMenusFromExternalPreferences;
 @end
+
+NS_ASSUME_NONNULL_END

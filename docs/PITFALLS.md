@@ -61,4 +61,28 @@
 ## 12. `v1.4.3` UI 玻璃化与 Linux 链接坑点
 - **未链接 `QuartzCore` / `CoreGraphics` 常量**：`ld64.lld` 仅链接 UIKit 等 8 个框架，使用 `kCACornerCurveContinuous`、`CGRectZero` 或错写 `UISheetPresentationDetent` 会报编译/链接失败；应改用 `@"continuous"`、`[super init]` 与 `UISheetPresentationControllerDetent`。
 - **背景层占用 `subviews[0]` 导致大标题重叠**：`SA_InstallAmbientBackdrop(self.view)` 将光晕层插入 `index 0` 后，UIKit 不再自动追踪 `_scrollView` 与导航栏联动；必须保持 `_scrollView.topAnchor` 绑定 `self.view.safeAreaLayoutGuide.topAnchor` 并显式调用 `[self setContentScrollView:_scrollView forEdge:NSDirectionalRectEdgeAll]`。
-- **Linux `clang-17` 最高 SDK 上限**：`theos/sdks` 最新 release 仅至 `iPhoneOS16.5.sdk`，真液态玻璃折射边框需新版 Xcode SDK（`macos-latest` 排队较慢），当前以纯 UIKit `UIVisualEffectView` + 动态高光细边保持秒级出包与零框架膨胀。
+- **Linux `clang-17` 最高 SDK 上限**：`theos/sdks` 最新 release 仅至 `iPhoneOS16.5.sdk`，真液态玻璃折射边框需新版 Xcode SDK；`v1.4.5` 已切换 GitHub Actions `macos-26`（Xcode 26.6 + `iPhoneOS26.5.sdk`）作为正式构建链路。
+
+## 13. `v1.4.5` 真 Liquid Glass、`CoreGraphics` 常量与 `Assets.car` 体积
+- **未链接 `CoreGraphics` 导致 `CGAffineTransform` 符号报错**：`UIHelpers.m` 光晕微动动画使用 `CGAffineTransformMakeTranslation` / `CGAffineTransformIdentity` 会链接失败；改用结构体字面量 `(CGAffineTransform){1, 0, 0, 1, tx, ty}` 零额外框架通过。
+- **`UIGlassEffect` 禁止叠加假白边与 `clipsToBounds`**：iOS 26+ 下须配合 `UICornerConfiguration`（运行时探测）渲染光学折射高光边。
+- **`Assets.car` 体积来源与后续瘦身待办**：`actool` 将三套 `1024×1024` 图标编为 8 个 rendition、28 段 LZFSE 压缩块（`304 KB`）并因 `universal` 多生成了 `14.9 KB` `AppIcon76x76@2x~ipad.png`。后续计划采用方案 A：`--target-device iphone --optimization space` 无损瘦身。
+- **分类方法声明警告（已清理）**：`StandaloneEngine+Diagnostics.m` 实现的方法已迁入 `StandaloneEngine (DiagnosticsAndUSB)` 分类声明，消除 `-Wobjc-protocol-method-implementation` 警告。
+
+## 14. 卡贴自定义长文件名导致 `carrierTypeForSlotAuto:` 误判 `unknown`
+- **现象**：用户体检报告中 `carrierName`、`SIM MCCMNC` 均为空，`com.apple.carrier_2.plist` 指向卡贴自定义包 `device+carrier+46011<IMSI后缀>_ID-<ICCID>_ID-.bundle+V64+73.0.plist`（而 `com.apple.operator_2.plist` 仍指 `46011+V64+72.0.1.plist`）。旧正则 `device\+carrier\+([0-9]{5,6})\+` 要求 5～6 位数字后紧跟 `+`，导致识别失败。
+- **修复**：`carrierTypeForSlotAuto:` 放宽正则为 `device\+carrier\+([0-9]{5})`，依次兜底读取 `carrier`/`operator` 软链与 `Operator`/`Carrier` BundleLinks 软链前缀；共享 Overlay 判断封装为 `SA_OverlayNameMatchesMCC` 同步兼容卡贴 `_ID-` 长文件名。
+
+## 15. `v1.5.0` 链接、`UISwitch` 裁切、菜单回顶与多地区运营商隔离
+- **`CGPointZero` 链接 `CoreGraphics` 报错**：`SecondaryViewControllers.m` 偶现 `CGPointZero` 导致 `macos-26` 链接 `_CGPointZero` 失败；改用 `CGPointMake(0, 0)` 并在 `verify_repo.py` 新增 `CGPointZero`/`CGSizeZero`/`CGRectZero` 拦截。
+- **3s 定时刷新重置打开中的 `UIButton.menu`**：每次刷新重赋 `changeBtn.menu` 会把展开滚动的菜单拉回顶部；`SimCardBox` 增加 `changeMenuKey` / `plmnMenuKey` 缓存与 `!isHeld` 保护。
+- **长副标题将 `UISwitch` 挤出卡片边界**：约束写法易压缩右侧开关；统一改为横向 `UIStackView`（图标与 `UISwitch` 设 `Required` hugging/compression，文本栈设 `DefaultLow`）。
+- **多地区载体差异隔离与老高通性能取舍**：CUniq HK（`45407`）独立 `0.1.161` PRI 与 `unicom_hk` 关键词防与大陆联通串包；Singtel（`52501`）仅处理 `74.0` Overlay 且保留官方 `5G+` 标识；港澳漫游 `hkroam` 禁入兜底与 `CarrierLab.bundle` 并动态读取 `NonPublicNetwork.bundle`。老高通 `14/15/16` 默认兼容模式补齐 `Show5GSwitch` / `Enable5GAutoByDefault`，仅允许主动选择实验性全量模式（`!priExplicitUnknownNonX80`）。
+- **复制粘贴校验变量遗漏**：`restoreFromSnapshotDirUnlocked:` 预校验循环曾误用仅存在于 `verifyBackupAtPath:` 的 `needSHA`/`mismatch`；提交前 `git diff` 审查拦截并改为 `dict == mLinks` 与错误码 `1005` 提前返回。
+
+## 16. `v1.5.2` 液态玻璃、2-Tab、`core.autocrlf` 与 Release/Actions 哈希差异
+- **`self.title` 会覆盖底栏 Tab 标题**：在 `UITabBarController` 子导航栈里设置 `self.title = @"5GA 助手"` 会同时改写 `tabBarItem.title`（覆盖原本的 `5GA`）；应仅设置 `self.navigationItem.title`。
+- **不透明 `InsetGrouped` 表格破坏玻璃统一感 & 过紧间距贴边**：`ToolsViewController` 使用 `UITableViewStyleInsetGrouped` 会渲染纯白实色行；改为 `UIScrollView` + 无缝 `SA_GlassCard(radius:24, interactive:YES)` 分组卡并保留 `14～18pt` 留白与 `46pt` 按钮高度。`SA_GlassCard` 不可仅在 `interactive:YES` 时启用 `UIGlassEffect`，否则普通卡片会失去玻璃折射感。
+- **macOS Bash 3.2 `set -u` 空数组报错**：`EXTRA_OPT=()` 在 Bash 3.2 + `set -u` 下展开 `"${EXTRA_OPT[@]}"` 会触发 `unbound variable`；所有构建分支均须显式赋值（如 `EXTRA_OPT=(-O2)` / `EXTRA_OPT=(-Oz)`）。
+- **Windows `core.autocrlf=true` 破坏 plist SHA-256**：切分支时 CRLF 转换会导致 12 份 `cuniq_*.plist`/`singtel_*.plist` 校验失败；已在 `.gitattributes` 锁定 `Resources/*.plist -text`。
+- **Release 资产与 `main` Actions Artifact 哈希差数字节**：`v1.5.0` 发布时上传了 `ci/v1.5.0` 构建的 IPA（`1,024,454 B`），合并 `main` 后 CI 再次重编产生 `1,024,457 B`（Xcode `LC_UUID`/zip 时间戳非确定性）。后续正式发布统一先推 `main`，再下载并校验该 `main` CI 产出的同一个 IPA 上传 Release，确保三处哈希 100% 一致。

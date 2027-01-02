@@ -23,11 +23,13 @@ on:
       - "Vendor/**"
       - "Resources/**"
       - "scripts/build_ipa_linux.sh"
+      - "scripts/build_ipa_macos.sh"
       - "scripts/verify_repo.py"
       - "stub_include/**"
       - "LICENSE"
       - "NOTICE.txt"
       - "STATEMENT.md"
+      - "build_standalone.sh"
       - ".github/workflows/build-ipa.yml"
 
 permissions:
@@ -37,73 +39,47 @@ concurrency:
   group: build-ipa-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  IOS_SDK_URL: https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz
-  IOS_SDK_CACHE_KEY: iphoneos-16.5-sdk-master-146e41f
-
 jobs:
   build-ipa:
-    name: Build arm64 unsigned IPA (Clang 17 + ld64.lld)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    name: Build arm64 unsigned IPA (Xcode 26 + iOS 26 SDK)
+    runs-on: macos-26
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Clang 17 and LLD 17
+      - name: Select latest Xcode 26 SDK
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang-17 lld-17 xz-utils
-          clang-17 --version | head -n 1
-          ld64.lld-17 --version
-
-      - name: Cache iPhoneOS 16.5 SDK
-        id: sdk-cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/toolchain/sdks
-          key: ${{ env.IOS_SDK_CACHE_KEY }}
-
-      - name: Prepare toolchain (llvm17, ld64.lld, iPhoneOS16.5.sdk)
-        run: |
-          TOOLCHAIN="${{ runner.temp }}/toolchain"
-          mkdir -p "$TOOLCHAIN/llvm17/bin" "$TOOLCHAIN/darwin_bin" "$TOOLCHAIN/sdks"
-          ln -sf "$(command -v clang-17)" "$TOOLCHAIN/llvm17/bin/clang"
-          LLD_BIN="$(command -v ld64.lld-17 || command -v lld-17)"
-          ln -sf "$LLD_BIN" "$TOOLCHAIN/darwin_bin/ld64.lld"
-          ln -sf "$LLD_BIN" "$TOOLCHAIN/darwin_bin/ld.lld"
-
-          if [[ ! -d "$TOOLCHAIN/sdks/iPhoneOS16.5.sdk" ]]; then
-            echo "Downloading iPhoneOS16.5.sdk..."
-            curl -fSL --retry 3 -o "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" "$IOS_SDK_URL"
-            tar -xJf "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" -C "$TOOLCHAIN/sdks"
-            rm -f "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz"
+          BEST="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [[ -n "$BEST" ]]; then
+            echo "Selecting $BEST"
+            sudo xcode-select -s "$BEST"
           fi
-          test -d "$TOOLCHAIN/sdks/iPhoneOS16.5.sdk"
-          ls -la "$TOOLCHAIN/darwin_bin"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos --show-sdk-build-version || true
 
       - name: Run repository invariant checks
         run: python3 scripts/verify_repo.py
 
-      - name: Build and verify unsigned IPA
+      - name: Build and verify unsigned IPA (macOS Xcode 26)
         id: build
         env:
-          TOOLCHAIN_DIR: ${{ runner.temp }}/toolchain
           APP_VERSION: ${{ inputs.app_version }}
           APP_BUILD: ${{ inputs.app_build }}
-        run: bash scripts/build_ipa_linux.sh
+        run: bash scripts/build_ipa_macos.sh
 
       - name: Write build summary
         run: |
           {
-            echo "## Unsigned IPA Build Summary"
+            echo "## Unsigned IPA Build Summary (iOS 26 Liquid Glass SDK)"
             echo ""
             echo "| Field | Value |"
             echo "| --- | --- |"
             echo "| Artifact | \`${{ steps.build.outputs.ipa_name }}\` |"
             echo "| Version | \`${{ steps.build.outputs.app_version }}\` (build \`${{ steps.build.outputs.app_build }}\`) |"
-            echo "| Toolchain | \`clang-17 + ld64.lld + iPhoneOS16.5.sdk\` |"
+            echo "| Toolchain | \`Xcode 26 + iOS ${{ steps.build.outputs.sdk_version }} SDK\` |"
             echo "| Size | \`${{ steps.build.outputs.ipa_size }}\` bytes |"
             echo "| SHA-256 | \`${{ steps.build.outputs.ipa_sha256 }}\` |"
             echo "| Ref / Commit | \`${{ github.ref_name }}\` (\`${{ github.sha }}\`) |"

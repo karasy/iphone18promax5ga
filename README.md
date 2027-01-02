@@ -1,136 +1,111 @@
 # iphone18promax5ga（运营商 5GA 助手）
 
-美版 iPhone 18 Pro Max 运营商 5G / 5GA 参数配置工具。
+iPhone 运营商 5G / 5GA 参数配置工具（支持 iPhone 17 系列与美版 18 Pro Max X80 完整模式，以及 iPhone 14/15/16 高通兼容模式）。纯本地运行，无联网上报。
 
-> **版权与转载声明**：本项目由 `biglod` 维护（邮箱：`biglod@163.com`），整体以 **GPL-3.0-or-later** 开源发布，从未授权任何第三方收费代刷、倒卖或冒充原创。引用、演示、分发或商业使用前请务必阅读完整声明：[STATEMENT.md](STATEMENT.md)。
+[![Latest Release](https://img.shields.io/github/v/release/biglod/iphone18promax5ga?label=Release)](https://github.com/biglod/iphone18promax5ga/releases/latest)
+[![Build Unsigned IPA](https://github.com/biglod/iphone18promax5ga/actions/workflows/build-ipa.yml/badge.svg)](https://github.com/biglod/iphone18promax5ga/actions/workflows/build-ipa.yml)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
+![iOS 15.0+](https://img.shields.io/badge/iOS-15.0%2B-lightgrey.svg)
 
-> **说明**：旧版 `v1.3.4～v1.3.9` 已全部弃用；当前最新源码与推荐版本为 **v1.4.3 (build 17)**（基于 `v1.4.2` 焕新原生玻璃质感 UI 与自动深色模式、修复等待授权阶段「6/6 卡住」、动态适配新 Overlay 版本并新增二级强力重置 / 旧快照清理 / 安装包自检）。
+[支持机型](#支持机型与运营商) · [下载安装](#下载安装) · [使用步骤](#使用步骤) · [更新摘要](#当前版本更新v152-build-24) · [常见问题](#常见问题与自救) · [诊断反馈](#诊断与反馈) · [版权声明](#风险版权声明与开源致谢)
 
-- **四家运营商均有正常可用样本**：中国移动（46000，n41 频段跑出 5GA）、中国广电（46015）已实测；中国联通、中国电信已有社区用户正常可用反馈（不同地区、号段或卡贴环境可能存在差异）。
-- **适用前提**：美版**有锁**机器仍需配合原有可用的卡贴/解锁环境，**本工具不破解运营商网络锁**。
+> **版权提示**：唯一官方仓库 [`biglod/iphone18promax5ga`](https://github.com/biglod/iphone18promax5ga)，作者 `biglod`（`biglod@163.com`），以 **GPL-3.0-or-later** 开源；从未授权任何第三方收费代刷、倒卖或冒充原创。转载、引用或分发前请阅读 [STATEMENT.md](STATEMENT.md)，完整权属与版本 SHA-256 核验见 [EVIDENCE_TIMELINE.md](docs/EVIDENCE_TIMELINE.md)。
 
-## 未签名安装包下载
-- **v1.4.3 (build 17)（最新推荐，纯未签名，已内置 `LICENSE` / `NOTICE.txt` / `STATEMENT.md` 与界面版权声明）**：
-  - Release 页面：[运营商5GA助手 v1.4.3 (build 17)](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.3)（发布时间：`2026-12-29 00:31:18 UTC+8`）
-  - 浏览器直链：[Operator5GA_1.4.3_b17_unsigned.ipa](https://github.com/biglod/iphone18promax5ga/releases/latest/download/Operator5GA_1.4.3_b17_unsigned.ipa)（`613,722` 字节，SHA-256：`b1bbfe17781cc3aa61fd66a3a82483801b67d0fd1f273e691e0e9cd1ee8d5609`）
-  - CI 自动构建：[Actions 构建页](https://github.com/biglod/iphone18promax5ga/actions/workflows/build-ipa.yml)
-- **v1.4.2 (build 16)（历史 Release，纯未签名）**：
-  - Release 页面：[运营商5GA助手 v1.4.2 (build 16)](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.2)（发布时间：`2026-12-28 21:00:24 UTC+8`）
-- **v1.4.1 (build 15)（历史 Release，纯未签名）**：
-  - Release 页面：[运营商5GA助手 v1.4.1 (build 15)](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.1)（发布时间：`2026-12-28 13:03:10 UTC+8`）
-- **v1.4.0 (build 14)（历史 Release，纯未签名）**：
-  - Release 页面：[运营商5GA助手 v1.4.0 (build 14)](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.0)（发布时间：`2026-12-27 23:12:14 UTC+8`）
-- **v1.3.3 (build 13)（历史稳定版，纯未签名）**：
-  - Release 页面：[运营商5GA助手 v1.3.3](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.3.3)（发布时间：`2026-12-27 21:23:35 UTC+8`）｜仓库直链：[Operator5GA_1.3.3_unsigned.ipa](https://github.com/biglod/iphone18promax5ga/raw/refs/heads/main/packages/Operator5GA_1.3.3_unsigned.ipa)
+## 支持机型与运营商
 
-## 仓库文档导航
-- 变更日志：[CHANGELOG.md](CHANGELOG.md) ｜ 权属与声明：[STATEMENT.md](STATEMENT.md) ｜ 发布时间线与核验：[docs/EVIDENCE_TIMELINE.md](docs/EVIDENCE_TIMELINE.md)
-- 架构说明：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ｜ 踩坑错题本：[docs/PITFALLS.md](docs/PITFALLS.md) ｜ 协作规范：[AGENTS.md](AGENTS.md)
+App 主页顶部「机型模式胶囊」会自动检测并给出推荐与风险提示（`v1.5.1+` 起**全部机型允许自选正常 / 兼容模式**，并可直接点击顶部胶囊保存默认偏好）：
 
-## 全版本发布时间线与权属核验
-所有时间均为 **北京时间（UTC+8）**，完整提交记录与 SHA-256 核验清单见 [docs/EVIDENCE_TIMELINE.md](docs/EVIDENCE_TIMELINE.md) 与 [CHANGELOG.md](CHANGELOG.md)。
+| 推荐档位 | 对应机型（`hw.machine`） | 行为说明 |
+| --- | --- | --- |
+| **X80 完整模式（推荐正常）** | iPhone 17（`18,3`）、17 Pro（`18,1`）、17 Pro Max（`18,2`）、美版 18 Pro Max（`19,3`） | 写入官方 `6.2.162` PRI + 完整官方 `74.0.2` Overlay，支持官方纯净底稿兜底还原；`iPhone19,3` 因单卡 eSIM / 副卡 / 卡贴触发非常规 PRI 时不再硬拦截 |
+| **老高通兼容模式（推荐兼容）** | iPhone 14（`14,7`）、14 Plus（`14,8`）、14 Pro（`15,2`）、14 Pro Max（`15,3`）、15（`15,4`）、15 Plus（`15,5`）、15 Pro（`16,1`）、15 Pro Max（`16,2`）、16（`17,3`）、16 Plus（`17,4`）、16 Pro（`17,1`）、16 Pro Max（`17,2`） | 默认推荐**兼容模式**（不写入 PRI、不改软链，补齐 `Show5GSwitch` 与 `Enable5GAutoByDefault`）；可选实验性**正常模式（同 `v1.4.5`）**；**不支持**官方 X80 兜底还原 |
+| **高危提示（推荐兼容）** | iPhone 16e（`17,5`，C1）、iPhone Air（`18,4`，C1X）、iPhone 18 Pro（`19,2`，C2）、非美版 18 Pro Max（`19,7`，C2）、iPhone 13 及更早与其他未核验机型 | 标红高危提示并推荐兼容模式；强选正常模式写入 X80 PRI 需二次确认 |
 
-| 版本 | 类型 | 源码提交时间（UTC+8） | GitHub Release 发布时间（UTC+8） | 安装包大小 | SHA-256 |
-| --- | --- | --- | --- | --- | --- |
-| [**v1.4.3 (build 17)**](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.3) | 正式 Release（最新） | `2026-12-29 00:29:28` ([`d50f575`](https://github.com/biglod/iphone18promax5ga/commit/d50f5756eb9d959a15e9bc03250c7f4471219b56)) | `2026-12-29 00:31:18` | `613,722` B | `b1bbfe17781cc3aa61fd66a3a82483801b67d0fd1f273e691e0e9cd1ee8d5609` |
-| [**v1.4.2 (build 16)**](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.2) | 正式 Release | `2026-12-28 17:27:12` ([`6c2dd48`](https://github.com/biglod/iphone18promax5ga/commit/6c2dd480ddbf78ff77520f8d93249b5eefa3094c)) | `2026-12-28 21:00:24` | `598,128` B | `f6aacc402cc141c1be51bb8ecb17906e82fb579d2dad379dc92cbf8093eae18d` |
-| [**v1.4.1 (build 15)**](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.1) | 正式 Release | `2026-12-28 13:02:54` ([`efb6b2b`](https://github.com/biglod/iphone18promax5ga/commit/efb6b2b625c85a0db648d1dcb3aca8e47c55fd81)) | `2026-12-28 13:03:10` | `571,157` B | `fec6562a85149a7605868818196c78684c4c183f88e42404f420c5153e324c16` |
-| [**v1.4.0 (build 14)**](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.4.0) | 正式 Release | `2026-12-27 21:54:00` ([`553f72d`](https://github.com/biglod/iphone18promax5ga/commit/553f72dff0a0f6a8a46f526941cbae603fa5f3df)) | `2026-12-27 23:12:14` | `531,173` B | `7053c7db55a9f114941bfbfa280a74c130e551f84ea70d2eb1c8cbf73b50458b` |
-| `v1.3.4 ～ v1.3.9` | 已弃用下架 | — | 已下架 | — | — |
-| [**v1.3.3 (build 13)**](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.3.3) | 正式 Release | `2026-12-27 09:48:43` ([`e83aecb`](https://github.com/biglod/iphone18promax5ga/commit/e83aecba24cc7944011908a3c9bc953d8e1c44a0)) | `2026-12-27 21:23:35` | `416,780` B | `1f6f06d755abfdd0ae71cfc3cfce34633d75996ff0402afc2a4efce56c8bf5f2` |
-| `v1.3.2 (build 12)` | 源码提交（无独立包） | `2026-12-27 00:58:39` ([`03416eb`](https://github.com/biglod/iphone18promax5ga/commit/03416ebb7d02e6a8d9d9dede2ee4c6126fe98fac)) | — | — | — |
-| `v1.3.1 (build 11)` | 初始开源提交 | `2026-12-26 23:15:20` ([`281ef43`](https://github.com/biglod/iphone18promax5ga/commit/281ef4374e551aabb0171d2df440540af1fa5f30)) | — | — | — |
+- **运营商现状**：
+  - **大陆四家**：均有正常可用样本——中国移动（46000，n41 跑出 5GA）、中国广电（46015）已实测；中国联通、中国电信已有社区用户正常可用反馈（不同地区、号段或卡贴环境可能存在差异）。
+  - **港澳及海外（`v1.5.0` 新增）**：**Singtel 新加坡**（`52501`，PRI `6.2.161`，保留官方 `5G+` 标识，仅 `74.0` Overlay）、**港澳漫游 5G SA**（`hkroam`，CMHK `45412` / CTM `455xx` 等，动态挂载系统 `NonPublicNetwork.bundle`）与 **CUniq HK 中国联通香港**（`45407`，PRI `0.1.161`，待更多真机反馈核验）。
+- **有锁机前提**：美版**有锁**机器仍需配合原有可用的卡贴/解锁环境，**本工具不破解运营商网络锁**。
 
-## 更新说明（当前最新：v1.4.3 build 17）
-- **原生玻璃质感 UI 与自动深色模式**：解除浅色锁定，主界面、赞赏页、日志页铺设纯 UIKit 环境光晕毛玻璃底与高光细边磨砂卡片，配合胶囊 `UIButtonConfiguration` 按钮、SF Symbols 图标、原生 `UIMenu`（含 PLMN 二级菜单）、触觉反馈与半屏赞赏弹层（二维码保持白底）；修复大标题重叠，零新增系统框架。
-- **修复等待授权阶段「写入文件 6/6 卡住」并优化进度条**：权限重试收敛为最多 `3 × 1.0s`（总预算 `15s`），等待阶段提供「取消」按钮；进度条改为 `5% → 20% → 100%` 连续过渡，点击状态行改为单次授权尝试。
-- **动态 Overlay 版本匹配与状态直显**：自动适配 `73.0 / 74.0 / 74.0.2` 及后续新版本（如 `74.1 / 75.0`），卡片副行直显如 `74.0.2 · 独立5G · VoNR · 已锁`。
-- **二级「强力重置」、旧自动快照清理与安装包自检**：官方兜底还原页新增「强力重置」（有锁卡贴机慎用）；备份页支持一键清理旧自动快照；启动后台轻检内置素材，日志页新增「自检」按钮。
-- **轮询减负与文案翻新**：主页 3 秒定时刷新缓存进程级授权状态，统一改为右上角「更改」与免数据线分享 `.txt` 指引。
+## 下载安装
+
+当前推荐版本：**`v1.5.2 (build 24)`**（纯未签名 IPA，Xcode 26.6 + `iPhoneOS26.5.sdk` 编译，iOS 15.0+，已内置 `LICENSE` / `NOTICE.txt` / `STATEMENT.md`）：
+
+- **Release 页面**：[运营商5GA助手 v1.5.2 (build 24)](https://github.com/biglod/iphone18promax5ga/releases/tag/v1.5.2)（`2027-01-02 14:03:47 UTC+8` 发布）
+- **浏览器直链**：[Operator5GA_1.5.2_b24_sdk26.5_unsigned.ipa](https://github.com/biglod/iphone18promax5ga/releases/latest/download/Operator5GA_1.5.2_b24_sdk26.5_unsigned.ipa)
+- **文件大小 / SHA-256**：`1,031,258` 字节 / `6a70c6279d4291b429dc5d94cbbfa26c1ac983bd0ab5f8bc1d59e7578797a36f`（与 `main` CI Run `53257483983` 产物字节级完全一致）
+- **CI 自动构建**：[GitHub Actions（Build Unsigned IPA）](https://github.com/biglod/iphone18promax5ga/actions/workflows/build-ipa.yml)
+
+> 历史版本下载与全部 commit / SHA-256 核验清单请见 [Releases](https://github.com/biglod/iphone18promax5ga/releases) 与 [docs/EVIDENCE_TIMELINE.md](docs/EVIDENCE_TIMELINE.md)；`v1.3.4～v1.3.9` 已全部弃用下架，早期回退基线 `v1.3.3` 未签名包亦保留在 [`packages/Operator5GA_1.3.3_unsigned.ipa`](packages/Operator5GA_1.3.3_unsigned.ipa)。
+
+## 使用步骤
+
+1. 用自己的 Apple ID 自签下载好的 `.ipa`（支持爱思 / AltStore / SideStore / Sideloadly，iOS 15.0+，7 天证书足够完成写入）。
+2. 打开 App，先点主页卡 1 上方的**机型模式胶囊**确认当前档位（`X80 完整模式` / `老高通兼容模式` / 硬拦截），核对卡 1 / 卡 2 识别是否正确。
+3. 点击对应卡片 **「开启 5G/5GA」**，在原生半屏弹层内确认模式（推荐项置顶；也可提前点顶部胶囊设定默认偏好）后自动创建备份并写入。若出现能上网但打不了电话，先点副行右侧 **`PLMN 自动 ⌄`** 或右上角 **「更改 → PLMN 归属域」** 切换归属域再重刷。换卡（含 eSIM）或进卡贴菜单改配置前，先到底栏 **「工具 → 保护与日常开关」** 关闭「目录防回写锁」即可（不删已写配置）。**提醒**：卸载重装或更换签名证书/Bundle ID 会清空 App 沙盒内的本地备份，换签前建议在「工具 → 安全备份与恢复」直存「文件」备份。
+4. 写入成功后**手动关机等屏幕全黑约 10 秒再开机**。
+5. 开机后进入「设置 → 蜂窝网络 → 对应 SIM → 语音与数据」，选「启用 5G」或「自动 5G」，等待 1～2 分钟注册网络。
+6. **如需还原**：点对应卡片 **「恢复配置」** 后关机重启（双卡同运营商时会弹窗选择是否连同共享 Overlay 一起恢复）；若 X80 机型旧版备份已被废弃版本污染，可走 **「安全备份与恢复 → 恢复官方纯净底稿（兜底）」**（老高通兼容模式不提供此项）。
+
+## 当前版本更新（v1.5.2 build 24）
+
+相对 `v1.5.0` 的主要改动（完整包含未单独发版的 `v1.5.1` 全部内容）：
+
+- **机型识别修复与全机型模式自选**：明确区分 `iPhone19,3`（美版 · X80）与 `iPhone19,7`（非美版 · C2）；解除 `iPhone19,3` 因非常规 PRI（含单卡 eSIM / 卡贴包）触发的硬拦截；全部机型支持通过顶部胶囊或开启半屏 Sheet 自选「正常 / 兼容」模式（高危机型强选正常须二次确认），并持久化 `last_mode_<slot>` / `preferred_install_mode`。
+- **主 / 副软链状态分级降噪**：拆分 `same` / `split_ready` / `split_mismatch` / `cross_carrier` / `one_side_missing`，双边均就绪且同网同模式时保持绿灯生效（弱提示「主副文件不同」），消除正常设备频繁误报。
+- **原生 2-Tab 极简底栏 + 全量 Liquid Glass 舒展布局**：底栏升级为 `5GA` / `工具`（写入与锁操作期间防误切）；全面恢复 `UIGlassEffect` + `UICornerConfiguration` + 玻璃按钮与 `v1.4.5` 级舒展留白（左对齐 LargeTitle、`14pt` 间距、`24pt` 圆角）；主页保留独立赞赏条（广告上方）、原版赞助商大海报（零裁切）与底部居中开源署名；「工具」重构为 5 张无缝液态玻璃分组卡（排查与诊断 / 备份与恢复 / 保护与日常开关 / 开发者调试 / 关于与支持）。
+- **二级页精修与安全无损瘦身**：日志 2 层顶栏、指南搜索、备份左滑操作、半屏赞赏 Sheet 与 Dynamic Type / 减弱透明度支持；UI `-Oz` + `xcrun strip -x`（`-143,504 B`）+ ZIP `compresslevel=9`，双平台编译 App 源码 **0 警告**。
+
+完整历史变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 常见问题与自救
+
 | 反馈问题 | 原因说明与解决办法 |
 | --- | --- |
-| **从 `v1.3.4～v1.3.9` 等旧版升上来卡 `LTE` / 打不了电话** | 旧版可能写脏了运营商目录或污染了旧 `original_baseline`（已有用户重装系统后再刷即恢复）。**先尝试免重装自救**：覆盖装 `v1.4.3` →「安全备份与恢复 → **恢复官方纯净底稿（兜底）**」→ 关机等 10 秒再开机 → 确认「更改 → PLMN 归属域」为「自动」→ 点「开启 5G/5GA」并关机重启 |
-| **提示 `unicom_pri.der.pri` 等内置素材哈希校验失败** | 官方 Release 原包已核验与苹果 `Unicom_cn.ipcc` 一致（`15,947` B，无 CRC 错）。通常是下载/转存/签名工具丢包损坏或第三方二改包所致；请重新从上方 GitHub Release 下载并核对 SHA-256，换常用工具（爱思 / AltStore / SideStore / Sideloadly）自签覆盖安装（`v1.4.2+` 会细分提示缺失、0 字节或哈希不符） |
-| **「独立 5G 语音（VoNR）」选项消失** | 官方 `74.0.2` 四家默认隐藏该开关。覆盖装 `v1.4.3` → 重刷对应卡 → 手动关机等 10 秒再开机即可恢复显示 |
-| **移动双卡 `74.0.2` 重启变 `74.0`，能上网打不了电话（iOS `27.3.1`）** | `v1.4.1+` 已将 `74.0` 纳入必写列表。确认「更改 → PLMN 归属域」为「自动」→ 双卡重刷并关机重启；若仍异常，点「日志」右上角分享 `engine_log.txt` 和「体检」反馈 |
-| **电信 + 联通通话时另一卡没信号 / 30 秒无服务 / 提示无法上网** | iPhone 为 DSDS 双卡双待单通硬件机制（非双通），请开启「设置 → 蜂窝网络 → 蜂窝数据 → **允许切换蜂窝数据**」；挂断几秒后自动恢复属正常 |
-| **电信卡通话时断网 / 信号全空 / 挂断后长期无服务** | ① 确认数据主卡或已开「允许切换蜂窝数据」；② 关掉电信卡「**独立 5G 语音（VoNR）**」回退 VoLTE 测试（保留 5G/5GA）；③ 确认已开通 VoLTE（`46003/46005` 可试切换 PLMN）；④ 仍异常请通过日志页右上角分享反馈 |
+| **从 `v1.3.4～v1.3.9` 升级后卡 `LTE` / 打不了电话** | 旧版可能写脏目录或污染 `original_baseline`。覆盖装 `v1.5.2` →「工具 → 安全备份与恢复 → **恢复官方纯净底稿（兜底）**」（仅限 X80 机型）→ 关机等 10 秒重启 → 确认「更改 → PLMN 归属域」为「自动」→ 点「开启 5G/5GA」并关机重启 |
+| **提示 `unicom_pri.der.pri` 等内置素材哈希校验失败** | 官方 Release 原包已校验与苹果 `Unicom_cn.ipcc` 一致。通常是下载/转存/签名工具丢包或第三方二改包所致；请从上方 Release 重新下载并核对 SHA-256，换常用工具自签覆盖安装 |
+| **「独立 5G 语音（VoNR）」选项消失** | 官方 `74.0.2` 四家默认隐藏该开关。覆盖装 `v1.5.2` → 重刷对应卡 → 手动关机等 10 秒再开机 |
+| **移动双卡 `74.0.2` 重启变 `74.0`，能上网打不了电话（iOS `27.3.1`）** | `v1.4.1+` 已将 `74.0` 纳入必写列表。确认「更改 → PLMN 归属域」为「自动」→ 双卡重刷并关机重启；仍异常请导出摘要/诊断包反馈 |
+| **电信 + 联通通话时另一卡无信号 / 30 秒无服务** | iPhone 为 DSDS 双卡双待单通硬件机制，请开启「设置 → 蜂窝网络 → 蜂窝数据 → **允许切换蜂窝数据**」；挂断几秒后自动恢复属正常 |
+| **电信卡通话时断网 / 信号全空 / 挂断后长期无服务** | ① 确认数据主卡或已开「允许切换蜂窝数据」；② 关闭电信卡「**独立 5G 语音（VoNR）**」回退 VoLTE 测试（保留 5G/5GA）；③ 确认已开通 VoLTE（`46003/46005` 可试切换 PLMN）；④ 仍异常请反馈摘要 |
 
-<details>
-<summary>展开历史版本更新记录（v1.4.2 / v1.4.1 / v1.4.0 / v1.3.3）</summary>
+## 诊断与反馈
 
-### v1.4.2 (build 16)
-- **新增官方纯净底稿兜底还原**：在「安全备份与恢复 → 快捷操作」新增「恢复官方纯净底稿（兜底）」，不依赖历史备份即可写回官方 `iPhone17 74.0.2` 原生参数、归位误指软链、重置该卡 PLMN 偏好到「自动」并解锁目录为 `0755`（执行前自动保存 `pre_restore_*` 安全点，保留卡贴其它软链）。
-- **修复恢复静默吞错与首次全量基线快照**：逐条收集 `symlink` / 写入错误，失败即如实报错；首次 `original_baseline` 改为全量快照并记录 `app_version`（无版本旧基线会在列表中提示），主页备份卡片改为轻量统计。
-- **内置版权与开源声明**：自本版起安装包内直接随附 `LICENSE`、`NOTICE.txt`、`STATEMENT.md` 及 `Info.plist` 版权字段，App 主页与「开源协议与版权声明」入口展示作者 `biglod` 与官方仓库地址。
-- **内置素材校验细分诊断**：`SA_LoadAndVerifyBundledAsset` 区分缺失/不可读、0 字节、长度/SHA-256 不符；体检报告新增 27 项内置素材完整性自检。
-
-### v1.4.1 (build 15)
-- **恢复四家「独立 5G 语音（VoNR）」开关**：移动、联通、电信、广电统一开启 `ShowVoNRSwitch = YES` 与 `SupportsVoNR = YES`；卡片副行提示 `VoNR已开` / `VoNR隐藏`（通话异常时可手动关闭回退 VoLTE）。
-- **兼容 iOS `27.3.1` 的 `74.0` Overlay**：移动/联通/电信必写列表扩为 `73.0 / 74.0 / 74.0.2`，手动 PLMN 软链若原指 `74.0` 则保留该后缀。
-- **补全防回写锁真实日志**：写入成功后将工作目录的 `0555`、`uchg` 状态及真实 `chflags` `errno` 写入 `engine_log.txt`。
-- **体验与细节补全**：新增简洁蓝白 `5GA` 桌面图标、补齐 `zh_CN` 中文本地化、「运行日志」页右上角新增 `.txt` 分享按钮、清理源码编译警告（App 本体零警告）。
-
-### v1.4.0 (build 14)
-旧版 `1.3.4～1.3.9` 已全部弃用，本版基于 `1.3.3` 干净重做，同包名覆盖升级备份不丢：
-1. 移动/联通/电信/广电四家全部打开设置里的「独立 5G」开关，保留 5GA（广电软链变 `74.0.2` 也能开了）。
-2. 补齐广电官方底稿缺失的 42 个 `IMSConfig` 参数。
-3. 修复移动非 `46000` 号段能上网但打不了电话 / 无法接收短信（去掉硬编码 `mnc000`，改跟官方动态匹配）。
-4. 修复双卡同运营商副卡漏写卡 LTE（如双卡移动只有一张卡有 5GA）的 Bug，以及 `/var/mobile` 路径漏判。
-5. 新增「安全备份与恢复」：手动备注备份、SHA-256 校验、导出/导入、恢复前自动留安全点，兼容旧备份。
-6. 新增微信赞赏码（支付宝/微信可切换），精简界面文案。
-
-### v1.3.3 (build 13)
-- **修复部分号码「能上网但打不了电话」（PLMN / IMS 归属域适配）**：默认「自动」模式不再硬编码联通 `mnc001`，保留官方原生 IMS 配置，由系统按 SIM 卡真实 IMSI 自动匹配归属域。
-- **新增手动 PLMN 归属域选项**：卡片右上角「更改」→「PLMN 归属域」，支持联通 `46001 / 46006 / 46009 / 46010`、移动 `46000 / 46002 / 46007 / 46008`、电信 `46011 / 46003 / 46005`。
-- **修复「问题指南」整卡可点击区域**，并沿用原子替换写入兜底与写前快照回滚保护。
-
-</details>
+- **无需数据线（推荐）**：打开底栏 **「工具」→「运行日志与报告」→ 点「运行体检」**，自动生成 15～22 行 **`摘要`（`diag_summary_latest.txt`）**。日志页共 5 个 Tab：`摘要 / 报告 / 执行 / 启动 / 异常`（有摘要时默认打开「摘要」；若需电脑端 `task.json` 自动化，可在「工具 → 开发者调试」手动开启默认关闭的「USB 调试通道」开关）。
+  - 群聊/酷安/Issue 反馈：直接点 **「复制」** 粘贴一屏摘要，不易被截断（**提交前请自行打码敏感信息**）。
+  - 需完整排查信息：点右上角分享按钮 → **「导出完整诊断包（推荐）」**。
+- **数据线 USB 通道**（保持 App 前台亮屏，Bundle ID 为 `com.cbn5g.helper.orbitb7636514`）：
+  - 沙盒 `Documents/` 下可读取：`diag_summary_latest.txt`（一屏摘要）、`deep_diag_latest.txt`（深度体检）、`engine_log.txt`（执行日志）、`boot_trace.log` / `boot_trace_prev.log`（启动轨迹）、`exception_last.txt`（上次异常）。
+  - 示例命令：
+    ```bash
+    pymobiledevice3 apps pull com.cbn5g.helper.orbitb7636514 Documents/diag_summary_latest.txt ./diag_summary_latest.txt
+    pymobiledevice3 apps pull com.cbn5g.helper.orbitb7636514 Documents/engine_log.txt ./engine_log.txt
+    ```
+- **提交反馈**：[新建 Issue](https://github.com/biglod/iphone18promax5ga/issues/new/choose)（已提供反馈模板）。
 
 ## 原理简述
-美版 iPhone 18 Pro Max 采用与 iPhone 17 系列相同的 X80 基带。
-本工具利用 hotd0g / worse_query 获取系统运营商配置目录的临时访问权限，在**不修改基带固件、不破坏系统签名**的前提下：
-1. 写入匹配基带的官方 **PRI** 文件（6.2.162）及配套官方签名；
-2. 以官方 74.0.2 IPCC（`carrier.plist` 与 `overrides` 递归深度合并）还原纯净配置底稿，完整保留 `IMSConfig.Signaling` 官方 IMS 信令参数；
-3. 将 `73.0`、`74.0` 与 `74.0.2` Overlay 统一写入，并保持原生运营商 Bundle 软链指向；
-4. 开启目录防回写锁，写入完成后持久保存在系统中，App 签名 7 天到期也不影响已生效配置。
 
-许多旧工具（基于 CarrierLab / LockIPCC 思路）虽已能触发部分 5G 参数，但因缺乏完整的国内运营商 IMS 信令参数适配，IMS 注册与 IPv6 承载协商异常，常表现为开关飞行模式闪现一下 5G 后掉回 4G。本工具通过完整官方配置与官方 PRI 对齐大幅改善驻留稳定性。
+本工具利用 `hotd0g` / `worse_query` 获取系统运营商配置目录的临时访问权限，**不修改基带固件、不破坏系统签名**；App 签名 7 天到期也不影响已生效配置：
 
-## 使用方法
-1. 用你自己的 Apple ID 自签 `Operator5GA_1.4.3_b17_unsigned.ipa`（从 Releases 下载）并安装（证书 7 天有效足够完成写入）。
-2. 打开 App（纯本地运行，无任何联网上报），主页自动识别卡 1 / 卡 2 运营商。
-3. 点击对应卡片 **「开启 5G/5GA」**，工具会在写入前自动备份原配置并显示进度。若出现能上网但打不了电话，可先在右上角「更改」→「PLMN 归属域」切换归属域后再写入。
-4. 写入成功后 **手动关机再开机**（滑动关机，等屏幕全黑约 10 秒后再按电源键开机）。
-5. 开机后进入「设置 → 蜂窝网络 → 对应 SIM → 蜂窝数据选项（语音与数据）」，选择「启用 5G」或「自动 5G」，等待 1～2 分钟网络注册。
-6. 如需还原：点击对应卡片的「恢复配置」（单卡独立恢复，不回滚另一张卡的配置），再手动关机重启。若旧版备份已被废弃版本污染，可进入「安全备份与恢复 → 恢复官方纯净底稿（兜底）」。
+- **X80 完整模式（iPhone 17 系列 / 美版 18 Pro Max）**：写入匹配基带的官方 **PRI**（`6.2.162`）及签名；以官方 `74.0.2` IPCC 深度合并还原纯净底稿并完整保留 `IMSConfig.Signaling`；统一写入 `73.0` / `74.0` / `74.0.2`（及动态识别的新版本）Overlay 并保持原生软链指向；开启 `0555 + uchg` 防回写锁。
+- **老高通兼容模式（iPhone 14/15/16 高通系列）**：不写入 X80 PRI、不改动任何软链，原样保留本机原生 `DerPriFileName` / `DerPriFileVersion`，仅原地打开 `Show5GStandaloneSwitch` / `Enable5GStandaloneByDefault` / `ShowVoNRSwitch` / `SupportsVoNR` / `NRCA`（及可选手动 PLMN）。
+- **硬拦截机型**：16e（C1）、iPhone Air（C1X）、18 Pro（C2 暂拦）、iPhone 13 及更早与未核验机型均直接拦截写入，避免误刷失联。
 
-## 调试与日志
-- **无需数据线（推荐）**：打开 App「日志 → 体检 → 生成体检」，点右上角**分享按钮**直接导出 `deep_diag_latest.txt` 或 `engine_log.txt`（体检报告已含 27 项内置官方素材完整性自检与备份清单摘要）。
-- **数据线 USB 通道**（保持 App 在前台运行）：
-  - 沙盒 `Documents/engine_log.txt`：工具执行日志。
-  - 沙盒 `Documents/deep_diag_latest.txt`：详细配置体检报告。
-  - 可使用 `pymobiledevice3 apps pull <bundle_id> Documents/engine_log.txt ./engine_log.txt`（house_arrest 方式）或 Xcode / 爱思文件管理读取。
+相比缺乏完整国内运营商 IMS 信令适配、容易出现「闪现 5G 后掉回 4G」的早期方案，本工具通过完整官方底稿与对应 PRI 对齐改善驻留与通话稳定性。
 
-## 风险声明
-- 修改系统运营商配置存在导致短暂无服务、配置回滚等风险；工具虽提供自动备份与失败回滚，但**刷机风险自负**。
-- iOS 系统大版本升级、抹除设备后配置可能被还原或失效，请勿在配置异常时强行升级系统。
+## 风险、版权声明与开源致谢
 
-## 转载、引用、分发与商业使用声明
-- 完整声明见 [STATEMENT.md](STATEMENT.md)（2026年12月28日发布）。
-- **软件分发与修改（GPL-3.0-or-later 硬性义务）**：复制、修改、打包、预装或收费分发本工具（含安装包），必须完整保留版权声明、`LICENSE`、`NOTICE.txt` 及界面署名，显著标注改动与日期，并按 GPL-3.0 第 6 条提供对应源代码；违约者按第 8 条自动终止授权。
-- **视频引用与评测规范**：请在简介、字幕、置顶评论或口播显著标注：`项目：iphone18promax5ga，作者：biglod，仓库：https://github.com/biglod/iphone18promax5ga`。严禁冒充原创、官方合作或使用“独家破解”“一键通杀”“永久免卡贴解锁”等误导性表述。
-- **整改期限与联系**：已发布的违规内容请在声明发布后 48 小时内补充出处或自行下架，逾期将固定证据投诉并保留发函追责权利。联系邮箱：`biglod@163.com` / [GitHub Issues](https://github.com/biglod/iphone18promax5ga/issues)。
+- **风险声明**：修改系统运营商配置可能导致短暂无服务或配置回滚，虽内置自动备份与回滚保护，**刷机风险自负**。iOS 大版本升级或抹除设备后配置可能被还原，请勿在配置异常时强行升级系统。
+- **GPL-3.0-or-later 与转载规范**：本项目整体以 **GPL-3.0-or-later** 发布（详见 [LICENSE](LICENSE)、[NOTICE.txt](NOTICE.txt) 与完整声明 [STATEMENT.md](STATEMENT.md)）。
+  - 复制、修改、打包、预装或收费分发本工具（含安装包），必须完整保留版权声明、`LICENSE`、`NOTICE.txt` 及界面署名，标明改动与日期，并按 GPL-3.0 第 6 条提供对应源代码；违约者按第 8 条自动终止授权。
+  - 视频引用与评测请在简介、字幕、置顶评论或口播显著标注：`项目：iphone18promax5ga，作者：biglod，仓库：https://github.com/biglod/iphone18promax5ga`，严禁冒充原创或使用「独家破解」「永久免卡贴解锁」等误导表述。
+  - 侵权整改/维权联系：`biglod@163.com` / [GitHub Issues](https://github.com/biglod/iphone18promax5ga/issues)。
+- **第三方与社区致谢**：
+  - [**hotd0g**](https://github.com/lostfnm/hotd0g) — by Simon Münch ([@lostfnm](https://github.com/lostfnm)), GPL-3.0-or-later
+  - [**worse_query / WQ Files (WQAccess)**](https://github.com/forcequitOS/worse_query) — by Taj C ([@forcequitOS](https://github.com/forcequitOS)), GPL-3.0-or-later
+  - **社区贡献**：`@firstlightwcx`（dawn，PR #8 / Issue #9 & #10）、`@chengbaojian6676-arch`（PR #5 CUniq HK `45407` & Singtel `52501`）、`@edwardluo2025-wq`（Issue #6 新加坡需求与真机测试支持）、`taotao5/CarrierSA`（Fork 自 `campsv/CarrierSwitch`，GPL-3.0-or-later）、`j6js/iOS-Carrier-Bundles`（commits `4bb84347`、`e3a0eee`）。
+  - 运营商 Bundle / Overlay 软链与配置适配思路参考自 **CarrierLab** 等社区开源项目。
 
-## 开源协议与第三方致谢
-本项目包含并修改了 GPL-3.0-or-later 开源组件，整体以 **GPL-3.0-or-later** 协议发布（详见 `LICENSE`、`NOTICE.txt` 与 `STATEMENT.md`）：
+## 文档索引
 
-- **hotd0g** — by Simon Münch ([@lostfnm](https://github.com/lostfnm)), GPL-3.0-or-later  
-  来源：https://github.com/lostfnm/hotd0g
-- **worse_query / WQ Files (WQAccess)** — by Taj C ([@forcequitOS](https://github.com/forcequitOS)), GPL-3.0-or-later  
-  来源：https://github.com/forcequitOS/worse_query
-- 运营商 Bundle / Overlay 软链与配置适配思路参考自 **CarrierLab**、**LockIPCC** 等社区开源项目。
-
-作者未授权任何第三方收费代刷或倒卖本工具。二次使用与分发请遵循 GPL-3.0 协议并保留上述原作者署名与许可证。
+- **用户与维权**：[CHANGELOG.md](CHANGELOG.md) · [STATEMENT.md](STATEMENT.md) · [docs/EVIDENCE_TIMELINE.md](docs/EVIDENCE_TIMELINE.md) · [LICENSE](LICENSE) · [NOTICE.txt](NOTICE.txt)
+- **开发与协作**：[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/PITFALLS.md](docs/PITFALLS.md) · [AGENTS.md](AGENTS.md)

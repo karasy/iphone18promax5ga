@@ -25,6 +25,9 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 @interface StandaloneEngine : NSObject
 
 + (instancetype)sharedEngine;
++ (NSString *)appVersionShort;
++ (NSString *)appBuildString;
++ (NSString *)appVersionDisplay;
 
 // 日志回调（后台线程触发，UI 层需自行切回主线程刷新）
 - (void)setLogHandler:(nullable void (^)(NSString *message))handler;
@@ -42,8 +45,11 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (NSDictionary *)statusWithSystemGrantForSlot:(NSString *)slot; // 用户主动点击时才提权授权后读取，带异常保护
 - (BOOL)installForSlot:(NSString *)slot error:(NSError *_Nullable *_Nullable)error;
 - (BOOL)restoreOriginalWithError:(NSError *_Nullable *_Nullable)error;
+/// 机型与基带兼容性只读检测（不触发提权）：compatible, machine, boardHint, priVersion, priName, reason
+- (NSDictionary *)deviceCompatibilityInfo;
 /// 单卡隔离恢复：仅还原该卡槽的 4 条软链、本运营商 Overlay 与本运营商 PRI 素材，绝不动另一张卡配置
 - (BOOL)restoreForSlot:(NSString *)slot carrierType:(nullable NSString *)type error:(NSError *_Nullable *_Nullable)error;
+- (BOOL)restoreForSlot:(NSString *)slot carrierType:(nullable NSString *)type includeSharedOverlay:(BOOL)includeShared error:(NSError *_Nullable *_Nullable)error;
 - (NSString *)carrierTypeForSlotAuto:(NSString *)slot;
 - (NSString *)mccmncForSlot:(NSString *)slot;
 - (NSString *)suggestedCBNSlot;
@@ -51,7 +57,7 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 
 
 
-/// 运营商类型归一化：cbn / cmcc / unicom / telecom / unknown
+/// 运营商类型归一化：cbn / cmcc / unicom / cuniq / singtel / hkroam / telecom / unknown
 - (NSString *)normalizeCarrierType:(nullable NSString *)type forSlot:(NSString *)slot;
 - (NSString *)carrierTitleForType:(NSString *)type;
 /// 运营商上下文：type, title, mccmnc, mccmncList, bundleName, bundlePath, bundleFound, simMCCMNC
@@ -60,11 +66,15 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (NSDictionary *)statusWithSlot:(NSString *)slot carrierType:(nullable NSString *)type;
 - (NSDictionary *)statusWithSystemGrantForSlot:(NSString *)slot carrierType:(nullable NSString *)type;
 - (BOOL)installForSlot:(NSString *)slot carrierType:(nullable NSString *)type error:(NSError **)error;
+- (BOOL)installForSlot:(NSString *)slot carrierType:(nullable NSString *)type forceFullMode:(BOOL)forceFull error:(NSError *_Nullable *_Nullable)error;
+- (BOOL)installForSlot:(NSString *)slot carrierType:(nullable NSString *)type modeOverride:(nullable NSString *)modeOverride error:(NSError *_Nullable *_Nullable)error;
+- (NSDictionary *)directoryLockStatus;
+- (BOOL)setCarrierDirectoriesLocked:(BOOL)locked error:(NSError *_Nullable *_Nullable)error;
 - (NSString *)priBundleDirNameForCarrierType:(NSString *)type;
 - (NSString *)priRelPathForCarrierType:(NSString *)type;
 - (NSString *)priAbsPathForCarrierType:(NSString *)type;
 - (NSDictionary *)deepDiagnosticSnapshotGrant:(BOOL)grant;
-- (void)startUsbPolling;
+- (nullable NSString *)lastDiagnosticSummaryText;
 
 // 安全备份管理（Documents/SafeBackups，同时兼容既有 original_baseline / install_* / safe_manual_v1）
 - (NSString *)safeBackupsRootDir;
@@ -72,7 +82,6 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (NSArray<NSDictionary *> *)listAllBackups;
 - (nullable NSDictionary *)createManualBackupWithNote:(nullable NSString *)note error:(NSError *_Nullable *_Nullable)error;
 - (NSDictionary *)verifyBackupAtPath:(NSString *)backupPath;
-- (NSDictionary *)verifyBundledAssets;
 - (BOOL)restoreFromBackupPath:(NSString *)backupPath error:(NSError *_Nullable *_Nullable)error;
 - (BOOL)restoreOfficialCleanFallbackForCarrierType:(NSString *)carrierType slot:(nullable NSString *)slot error:(NSError *_Nullable *_Nullable)error;
 - (BOOL)deepResetCarrierForType:(NSString *)carrierType slot:(nullable NSString *)slot error:(NSError *_Nullable *_Nullable)error;
@@ -85,6 +94,13 @@ typedef void (^CBNProgressBlock)(NSInteger step, NSInteger total, NSString * _No
 - (void)log:(NSString *)fmt, ... NS_FORMAT_FUNCTION(1, 2);
 - (NSString *)carrierNameForSlot:(NSString *)slot;
 
+@end
+
+@interface StandaloneEngine (DiagnosticsAndUSB)
+- (NSDictionary *)verifyBundledAssets;
+- (void)startUsbPolling;
+- (void)pauseUsbPolling;
+- (void)resumeUsbPolling;
 @end
 
 NS_ASSUME_NONNULL_END

@@ -13,7 +13,13 @@
    - 许可证：GPL-3.0-or-later（代码位于 Vendor/WQAccess/，原始 LICENSE 文件随附）
 
 3. 运营商 Bundle / Overlay 配置适配思路
-   - 参考自 CarrierLab、LockIPCC 等社区开源项目与公开技术分析。
+   - 参考自 CarrierLab 等社区开源项目与公开技术分析。
+
+4. 社区 PR / Issue 贡献与额外运营商资源
+   - `@firstlightwcx`（dawn）：PR #8（状态核对、蜂窝制式分栏展示、`_ID-` 脱敏及备份导出改进，GPL-3.0-or-later）与 Issue #9、#10 离线复现反馈。
+   - `@chengbaojian6676-arch`：PR #5（CUniq HK · PLMN `45407`）与 `BaoJian-Cheng`（Singtel 新加坡 · PLMN `52501`），原始 Carrier Bundle 74.0 资料均源自公开仓库 `j6js/iOS-Carrier-Bundles`（commit `4bb84347f5e93064555b6549a9a9fceaca801c3a` 与 `e3a0eee`）。
+   - `@edwardluo2025-wq`：Issue #6 新加坡运营商适配需求与真机测试支持。
+   - `taotao5/CarrierSA`（Fork 自 `campsv/CarrierSwitch`，GPL-3.0-or-later）：港澳漫游 `NonPublicNetwork.bundle` 动态挂载、`AllowSAOnWiFiAssociation`（SA on Wi-Fi）、手动目录防回写锁开关与 5G 图标偏好思路致谢。
 
 依据 GNU GPL v3 第 10 条，本项目作为包含上述 GPL-3.0 代码的衍生作品，整体以 GPL-3.0-or-later 协议发布。
 请任何二次分发与修改者保留原版权声明、本 NOTICE 与 LICENSE，并公开对应源代码。
